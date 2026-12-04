@@ -298,9 +298,9 @@ const outputsMore = ['Expert-comptable', 'Fournisseurs', 'Commerciaux', 'Service
 
   /* Vue 3D (grands écrans) : plateau incliné, blocs en volume (dessus + faces latérales) */
   @media (min-width: 1000px) {
-    .stage { margin: -1.2rem 0 -.2rem; }
+    .stage { perspective: 1300px; perspective-origin: 50% 20%; margin: .2rem 0 .6rem; }
     .flow {
-      transform: rotateX(56deg) rotateZ(-38deg) scale(var(--iso-scale, .86));
+      transform: rotateX(24deg) rotateY(-16deg) scale(var(--iso-scale, .95));
       transform-origin: 50% 50%; transform-style: preserve-3d;
       background-color: #1b1733; border-radius: 6px; padding: 1.7rem 1.5rem;
       background-image: linear-gradient(rgb(185 166 255 / .08) 1px, transparent 1px), linear-gradient(90deg, rgb(185 166 255 / .08) 1px, transparent 1px);
@@ -315,7 +315,7 @@ const outputsMore = ['Expert-comptable', 'Fournisseurs', 'Commerciaux', 'Service
     .col, .core { transform-style: preserve-3d; }
 
     /* blocs */
-    .node, .mod, .core { --z: 16px; --face1: #13101f; --face2: #221d38; transform: translateZ(var(--z)); transform-style: preserve-3d; transition: transform .2s ease; }
+    .node, .mod, .core { --z: 18px; --face1: #13101f; --face2: #221d38; transform: translateZ(var(--z)); transform-style: preserve-3d; transition: transform .2s ease; }
     .node::before, .mod::before, .core::before, .node::after, .mod::after, .core::after {
       content: ''; position: absolute; pointer-events: none; opacity: 1;
     }
@@ -330,14 +330,13 @@ const outputsMore = ['Expert-comptable', 'Fournisseurs', 'Commerciaux', 'Service
     .slot { transform: translateZ(1px); }
     .node--new { animation: drop .5s cubic-bezier(.3, 1.4, .5, 1); }
     .mod.node--new { animation: drop .5s cubic-bezier(.3, 1.4, .5, 1); }
-    .lbl { font-size: .7rem; margin-bottom: 1.1rem; transform: translateZ(2px); color: #b9b2d6; }
+    .lbl { font-size: .66rem; transform: translateZ(2px); color: #b9b2d6; }
     .col { gap: .75rem; }
     .core { gap: .6rem; }
   }
   @keyframes drop { from { transform: translateZ(calc(var(--z) + 90px)); opacity: 0; } to { transform: translateZ(var(--z)); opacity: 1; } }
   @media (min-width: 1000px) and (max-width: 1260px) {
-    .flow { --iso-scale: .74; }
-    .stage { margin: -2.4rem 0 -1.6rem; }
+    .flow { --iso-scale: .9; }
   }
   @media (max-width: 460px) { .promises { grid-template-columns: 1fr; } }
   @media (max-width: 560px) {
