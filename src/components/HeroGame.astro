@@ -3,7 +3,7 @@
  * Mini-jeu de l'accueil : composez l'outil de votre entreprise.
  * - Entrées (vos logiciels et données) → Outils → Sorties (les personnes servies).
  * - Un outil ne marche que si ses entrées nécessaires sont branchées.
- * - Chaque outil qui marche apporte de la satisfaction à certaines sorties.
+ * - Chaque outil qui marche couvre une part des besoins de certaines sorties.
  * - 3 niveaux = les 3 gammes (Constructeur, Assembleur, Façonneur) : limites et objectif propres.
  *   Plusieurs combinaisons gagnantes à chaque niveau.
  * Tout se règle dans RULES ci-dessous.
@@ -22,7 +22,7 @@
         <circle cx="32" cy="32" r="5.2" fill="#ff6b1a" />
       </svg>
       <div>
-        <span class="mono g-k">SATISFACTION · OBJECTIF <span class="g-goal" data-goal></span></span>
+        <span class="mono g-k">BESOINS COUVERTS · OBJECTIF <span class="g-goal" data-goal></span></span>
         <strong class="g-pct" data-pct>0 %</strong>
       </div>
     </div>
@@ -72,7 +72,7 @@
     defaultLevel: 1,
     inputs: ['CRM', 'Logiciels métier', 'E-mails', 'Documentation interne', 'Site internet', 'Tableurs', 'Comptabilité', 'Agenda partagé', 'Formulaires en ligne'],
     outputs: ['Direction', 'Équipes', 'Clients', 'Commerciaux', 'Service client', 'Expert-comptable', 'Fournisseurs'],
-    // needs : groupes [nombre requis, entrées possibles] ; gives : % de satisfaction apportés à chaque sortie
+    // needs : groupes [nombre requis, entrées possibles] ; gives : % des besoins couverts pour chaque sortie
     tools: {
       'Tableau de bord': { needs: [[2, ['CRM', 'Comptabilité', 'Logiciels métier', 'Tableurs']]] as Group[], gives: { Direction: 70, 'Expert-comptable': 30, Commerciaux: 25 } },
       'Assistant IA': { needs: [[1, ['Documentation interne', 'E-mails']]] as Group[], gives: { 'Service client': 50, 'Équipes': 40, Clients: 30 } },
@@ -117,7 +117,7 @@
   const NS = 'http://www.w3.org/2000/svg';
   type Side = 'in' | 'tool' | 'out';
   type Pos = { x: number; y: number; w: number; h: number };
-  const H_NODE: Record<Side, number> = { in: 48, tool: 72, out: 64 };
+  const H_NODE: Record<Side, number> = { in: 44, tool: 58, out: 60 };
   const TOP = 30, VGAP = 14, MIN_W = 480;
 
   for (const root of document.querySelectorAll<HTMLElement>('[data-game]')) {
@@ -189,14 +189,25 @@
       const cs = getComputedStyle(wrap);
       const W = Math.max(wrap.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), 1);
       const L = Math.max(W, MIN_W);
-      const gap = Math.max(64, L * 0.12);
+      const gap = Math.max(58, L * 0.1);
       const nw = (L - 2 * gap) / 3;
-      const colH = (side: Side) => order[side].length * H_NODE[side] + Math.max(0, order[side].length - 1) * VGAP;
+      // hauteur de chaque bloc selon son texte (mesurée à la largeur finale)
+      board.classList.toggle('is-compact', nw < 175);
+      (board.style as any).zoom = '';
+      const hOf = new Map<string, number>();
+      for (const [k, el] of nodes) {
+        el.style.width = `${nw}px`; el.style.height = 'auto';
+        const ports = Math.max(edges.filter((e) => e.a === k).length, edges.filter((e) => e.b === k).length);
+        const room = el.dataset.side === 'tool' ? 18 * ports + 24 : 0; // place pour les étiquettes « +40 % »
+        hOf.set(k, Math.max(H_NODE[el.dataset.side as Side], room, Math.ceil(el.offsetHeight)));
+      }
+      const hh = (side: Side, n: string) => hOf.get(key(side, n)) ?? H_NODE[side];
+      const colH = (side: Side) => order[side].reduce((s, n) => s + hh(side, n), 0) + Math.max(0, order[side].length - 1) * VGAP;
       const H = Math.max(210, TOP + Math.max(colH('in'), colH('tool'), colH('out'), 110) + 12);
       target = new Map();
       (['in', 'tool', 'out'] as Side[]).forEach((side, c) => {
         let y = TOP + (H - TOP - 12 - colH(side)) / 2;
-        for (const n of order[side]) { target.set(key(side, n), { x: c * (nw + gap), y, w: nw, h: H_NODE[side] }); y += H_NODE[side] + VGAP; }
+        for (const n of order[side]) { const h = hh(side, n); target.set(key(side, n), { x: c * (nw + gap), y, w: nw, h }); y += h + VGAP; }
         const lbl = $<HTMLElement>(`[data-lbl="${side}"]`); lbl.style.left = `${c * (nw + gap)}px`;
       });
       board.style.width = `${L}px`;
@@ -211,20 +222,18 @@
     function nodeHTML(side: Side, n: string, sat: Record<string, number>) {
       let sub = '';
       if (side === 'in') {
-        const c = state.tool.filter((t) => works(t) && usedInputs(t).includes(n)).length;
-        sub = `<span class="g-sub">${c ? `→ ${c} outil${c > 1 ? 's' : ''}` : 'non utilisée'}</span>`;
+        sub = '';
       } else if (side === 'tool') {
         sub = works(n) ? `<span class="g-sub g-ok">● En marche</span>` : `<span class="g-sub g-miss">Il manque : ${esc(missing(n).join(' + '))}</span>`;
       } else {
         const v = sat[n] ?? 0;
-        sub = `<span class="g-bar"><i style="width:${v}%"></i></span><span class="g-sub"><b>${v} %</b> satisfait</span>`;
+        sub = `<span class="g-bar"><i style="width:${v}%"></i></span><span class="g-sub"><b>${v} %</b> des besoins</span>`;
       }
       return `<span class="g-ico"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] ?? ''}</svg></span><span class="g-txt"><span class="g-name">${esc(n)}</span>${sub}</span><span class="g-x" aria-hidden="true">×</span>`;
     }
 
     function render(freshKey = '') {
       const { sat, avg } = satisfaction();
-      layout();
       const want = new Set<string>();
       (['in', 'tool', 'out'] as Side[]).forEach((side) => {
         for (const n of state[side]) {
@@ -236,14 +245,15 @@
             el.setAttribute('aria-label', `Retirer ${n}`);
             if (side === 'tool') el.title = needsText(n);
             layer.appendChild(el); nodes.set(k, el);
-            cur.set(k, { ...target.get(k)! });
             if (k === freshKey) { el.classList.add('is-new'); setTimeout(() => el!.classList.remove('is-new'), 500); }
           }
-          el.className = `g-n g-n--${side}${side === 'tool' ? (works(n) ? ' is-on' : ' is-off') : ''}${side === 'out' && (sat[n] ?? 0) >= 100 ? ' is-full' : ''}${el.classList.contains('is-new') ? ' is-new' : ''}`;
+          el.className = `g-n g-n--${side}${side === 'tool' ? (works(n) ? ' is-on' : ' is-off') : ''}${side === 'out' && (sat[n] ?? 0) >= 100 ? ' is-full' : ''}${side === 'in' && !state.tool.some((t) => works(t) && usedInputs(t).includes(n)) ? ' is-idle' : ''}${el.classList.contains('is-new') ? ' is-new' : ''}`;
           el.innerHTML = nodeHTML(side, n, sat);
         }
       });
       for (const [k, el] of nodes) if (!want.has(k)) { el.remove(); nodes.delete(k); cur.delete(k); }
+      layout();
+      for (const [k, p] of target) if (!cur.has(k)) cur.set(k, { ...p });
 
       // réserves
       (['in', 'tool', 'out'] as Side[]).forEach((side) => {
@@ -266,7 +276,7 @@
       const msg = $('[data-msg]');
       if (avg >= lv.goal) {
         const i = RULES.levels.indexOf(lv), next = RULES.levels[i + 1];
-        msg.innerHTML = `<strong>Niveau ${lv.name} réussi : ${avg} %.</strong> D'autres combinaisons marchent aussi. ` + (next
+        msg.innerHTML = `<strong>Niveau ${lv.name} réussi : ${avg} % des besoins couverts.</strong> D'autres combinaisons marchent aussi. ` + (next
           ? `<button type="button" class="g-link" data-level="${next.id}">Passer au niveau ${next.name} →</button>`
           : `La vraie version se construit ensemble : <a href="/gammes/observateur/">premier audit gratuit →</a>`);
         if (!won) { won = true; root.classList.add('pop'); setTimeout(() => root.classList.remove('pop'), 700); }
@@ -275,8 +285,8 @@
         msg.innerHTML = broken.length
           ? `<strong>${esc(broken[0])}</strong> est à l'arrêt : branchez-lui la bonne entrée.`
           : state.tool.length === 0
-            ? 'Ajoutez des outils au centre pour satisfaire vos sorties.'
-            : `Objectif : ${lv.goal} % de satisfaction${lv.maxTool === 1 ? ' avec un seul outil' : ''}. Choisissez les outils qui servent vos sorties, et donnez-leur les bonnes entrées.`;
+            ? 'Ajoutez des outils au centre pour répondre aux besoins de vos sorties.'
+            : `Objectif : couvrir ${lv.goal} % des besoins${lv.maxTool === 1 ? ' avec un seul outil' : ''}. Choisissez les outils qui servent vos sorties, et donnez-leur les bonnes entrées.`;
       }
       animate();
     }
@@ -291,7 +301,7 @@
         const t = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - t, 3);
         for (const [k, to] of target) {
           const f = from.get(k) ?? to;
-          cur.set(k, { x: f.x + (to.x - f.x) * e, y: f.y + (to.y - f.y) * e, w: f.w + (to.w - f.w) * e, h: to.h });
+          cur.set(k, { x: f.x + (to.x - f.x) * e, y: f.y + (to.y - f.y) * e, w: f.w + (to.w - f.w) * e, h: f.h + (to.h - f.h) * e });
           const el = nodes.get(k); const p = cur.get(k)!;
           if (el) el.style.cssText = `left:${p.x}px;top:${p.y}px;width:${p.w}px;height:${p.h}px`;
         }
@@ -311,7 +321,7 @@
         const k = key('tool', n), p = cur.get(k); if (!p) continue;
         for (const dir of ['in', 'out'] as const) {
           const list = edges.filter((e) => (dir === 'in' ? e.b : e.a) === k).sort((x, y) => cy(dir === 'in' ? x.a : x.b) - cy(dir === 'in' ? y.a : y.b));
-          list.forEach((e, i) => portY.set(`${dir}|${e.a}|${e.b}`, p.y + 14 + ((p.h - 28) * (i + 1)) / (list.length + 1)));
+          list.forEach((e, i) => portY.set(`${dir}|${e.a}|${e.b}`, p.y + 12 + ((p.h - 24) * (i + 1)) / (list.length + 1)));
         }
       }
       const rel = (e: { a: string; b: string }) => !hover || e.a === hover || e.b === hover;
@@ -381,7 +391,7 @@
     render();
     let lastW = wrap.clientWidth;
     new ResizeObserver(() => { if (wrap.clientWidth !== lastW) { lastW = wrap.clientWidth; layout(); for (const [k, p] of target) cur.set(k, { ...p }); animate(); } }).observe(wrap);
-    document.fonts?.ready.then(() => draw());
+    document.fonts?.ready.then(() => { layout(); for (const [k, p] of target) cur.set(k, { ...p }); animate(); });
   }
 </script>
 
@@ -461,7 +471,10 @@
   .g-n--tool.is-off .g-ico { color: #8f88aa; }
   .g-n--out .g-ico { background: #6d3bff; color: #fff; }
   .g-txt { display: flex; flex-direction: column; gap: .18rem; min-width: 0; flex: 1; }
-  .g-name { overflow-wrap: break-word; hyphens: auto; }
+  .g-name { overflow-wrap: break-word; }
+  .g-n--in.is-idle { opacity: .55; }
+  .is-compact .g-ico { display: none; }
+  .is-compact .g-n { padding: .45rem .6rem; }
   .g-sub { font: 500 .64rem/1.25 var(--font-mono); color: #a59fbf; }
   .g-sub b { color: #fff; }
   .g-ok { color: var(--orange-light); }
