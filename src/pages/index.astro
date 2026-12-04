@@ -1,7 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
-import HeroPanel from '../components/HeroPanel.astro';
+import HeroGame from '../components/HeroGame.astro';
 import GammeCards from '../components/GammeCards.astro';
 import Cta from '../components/Cta.astro';
 import Versus from '../components/Versus.astro';
@@ -26,7 +26,7 @@ import { SITE } from '../config';
           <p><strong>{SITE.founder}</strong>, fondateur. Développeur et chef de projet, basé à Agen.</p>
         </div>
       </div>
-      <HeroPanel />
+      <HeroGame />
     </div>
     <div class="wrap">
       <ul class="proof">
@@ -133,7 +133,7 @@ import { SITE } from '../config';
 
 <style>
   .hero { padding-block: clamp(2.5rem, 6vw, 4.5rem) 2rem; border-bottom: 2px solid var(--ink); }
-  .hero-grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: 3rem; align-items: center; }
+  .hero-grid { display: grid; grid-template-columns: .9fr 1.1fr; gap: 3rem; align-items: center; }
   h1 { max-width: 15ch; }
   .me { display: flex; align-items: center; gap: .8rem; margin-top: 1.8rem; }
   .me img { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; object-position: top; background: var(--violet); }

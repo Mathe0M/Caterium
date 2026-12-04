@@ -1,0 +1,299 @@
+---
+/**
+ * Mini-jeu de l'accueil : composez l'outil de votre entreprise.
+ * - Entrées (sources de données, 4 max) → Outils (5 max) → Sorties (destinataires, 4 max)
+ * - Chaque outil ne fonctionne que si ses entrées nécessaires sont branchées.
+ * - Chaque outil qui fonctionne apporte de la satisfaction à certaines sorties.
+ * - Objectif : 90 % de satisfaction moyenne. Plusieurs combinaisons y mènent.
+ * Les règles sont dans RULES ci-dessous : modifiez-les librement.
+ */
+---
+<div class="game" data-game>
+  <div class="g-head">
+    <span class="mono g-title">VOTRE ENTREPRISE</span>
+    <div class="g-score" aria-live="polite">
+      <svg class="g-gauge" viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M47.61 46.05A21 21 0 0 1 26.83 52.35" fill="none" stroke="#3a3352" stroke-width="8" />
+        <path d="M23.71 51.29A21 21 0 0 1 11.06 33.65" fill="none" stroke="#3a3352" stroke-width="8" />
+        <path d="M11.06 30.35A21 21 0 0 1 23.71 12.71" fill="none" stroke="#6d3bff" stroke-width="8" />
+        <path d="M26.83 11.65A21 21 0 0 1 47.61 17.95" fill="none" stroke="#ff6b1a" stroke-width="8" />
+        <g class="g-needle"><path d="M34.94 33.70L40.50 17.28L29.06 30.30Z" fill="#fff" /></g>
+        <circle cx="32" cy="32" r="5.2" fill="#ff6b1a" />
+      </svg>
+      <div>
+        <span class="mono g-k">SATISFACTION</span>
+        <strong class="g-pct" data-pct>0 %</strong>
+      </div>
+    </div>
+  </div>
+
+  <p class="g-msg" data-msg></p>
+
+  <div class="g-stage">
+    <div class="g-board" data-board>
+      <svg class="g-wires" aria-hidden="true" data-svg></svg>
+      <div class="g-col" data-col="in"></div>
+      <div class="g-col g-col--tools" data-col="tool"></div>
+      <div class="g-col" data-col="out"></div>
+    </div>
+  </div>
+
+  <div class="g-trays">
+    <div class="g-tray"><span class="mono g-tk">+ ENTRÉES <span data-cap="in"></span></span><div class="g-chips" data-tray="in"></div></div>
+    <div class="g-tray"><span class="mono g-tk">+ OUTILS <span data-cap="tool"></span></span><div class="g-chips" data-tray="tool"></div></div>
+    <div class="g-tray"><span class="mono g-tk">+ SORTIES <span data-cap="out"></span></span><div class="g-chips" data-tray="out"></div></div>
+  </div>
+  <div class="g-foot">
+    <span class="g-help">Cliquez un élément du plateau pour le retirer. Survolez un outil pour voir ce qu'il lui faut.</span>
+    <button type="button" class="g-reset" data-reset>Recommencer</button>
+  </div>
+</div>
+
+<script>
+  type Group = [number, string[]];
+  const RULES = {
+    maxIn: 4, maxTool: 5, maxOut: 4, goal: 90,
+    inputs: ['CRM', 'Logiciels métier', 'E-mails', 'Documentation interne', 'Site internet', 'Tableurs', 'Comptabilité', 'Agenda partagé', 'Formulaires en ligne'],
+    outputs: ['Direction', 'Équipes', 'Clients', 'Commerciaux', 'Service client', 'Expert-comptable', 'Fournisseurs'],
+    tools: {
+      'Tableau de bord': { needs: [[2, ['CRM', 'Comptabilité', 'Logiciels métier', 'Tableurs']]] as Group[], gives: { Direction: 55, 'Équipes': 15, Commerciaux: 15, 'Expert-comptable': 20, Fournisseurs: 10 } },
+      'Assistant IA': { needs: [[1, ['Documentation interne', 'E-mails']]] as Group[], gives: { 'Équipes': 40, Clients: 30, 'Service client': 45 } },
+      'Portail client': { needs: [[1, ['CRM']], [1, ['Logiciels métier', 'Comptabilité', 'Formulaires en ligne']]] as Group[], gives: { Clients: 50, Direction: 15, 'Service client': 30, Fournisseurs: 20 } },
+      'Plateforme de formation': { needs: [[1, ['Documentation interne']]] as Group[], gives: { 'Équipes': 45, 'Service client': 15 } },
+      'Application mobile': { needs: [[1, ['Logiciels métier', 'Agenda partagé']], [1, ['CRM', 'Tableurs', 'E-mails']]] as Group[], gives: { 'Équipes': 30, Commerciaux: 35, Clients: 25, Direction: 15 } },
+      'Générateur de documents': { needs: [[1, ['Formulaires en ligne', 'CRM', 'Tableurs']], [1, ['Comptabilité', 'Logiciels métier']]] as Group[], gives: { 'Expert-comptable': 50, Fournisseurs: 35, Clients: 20, Direction: 25 } },
+      'Carte interactive': { needs: [[1, ['Site internet', 'CRM']]] as Group[], gives: { Clients: 35, Commerciaux: 30, Direction: 30 } },
+      'Plugin de navigateur': { needs: [[1, ['E-mails', 'CRM']]] as Group[], gives: { 'Équipes': 25, Commerciaux: 30, 'Service client': 20 } },
+    } as Record<string, { needs: Group[]; gives: Record<string, number> }>,
+    start: {
+      in: ['CRM', 'Logiciels métier', 'E-mails', 'Documentation interne'],
+      tool: ['Tableau de bord', 'Portail client'],
+      out: ['Direction', 'Équipes', 'Clients'],
+    },
+  };
+
+  const NS = 'http://www.w3.org/2000/svg';
+  for (const root of document.querySelectorAll<HTMLElement>('[data-game]')) {
+    if (root.dataset.ready) continue;
+    root.dataset.ready = '1';
+    const $ = <T extends Element>(s: string) => root.querySelector<T>(s)!;
+    const board = $<HTMLElement>('[data-board]');
+    const svg = $<SVGSVGElement>('[data-svg]');
+    type Side = 'in' | 'tool' | 'out';
+    let state: Record<Side, string[]> = structuredClone(RULES.start);
+    let fresh = '';
+    let won = false;
+
+    const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+    const groupText = ([k, set]: Group) => (set.length === 1 ? set[0] : k === 1 ? set.join(' ou ') : `${k} parmi ${set.join(', ')}`);
+    const needsText = (t: string) => 'Besoin : ' + RULES.tools[t].needs.map(groupText).join(' + ');
+    const missing = (t: string) => RULES.tools[t].needs
+      .map(([k, set]) => ({ k, set, have: set.filter((x) => state.in.includes(x)).length }))
+      .filter((g) => g.have < g.k)
+      .map((g) => (g.set.length === 1 ? g.set[0] : g.k - g.have === 1 && g.k === 1 ? g.set.join(' ou ') : `${g.k - g.have} de plus parmi ${g.set.filter((x) => !state.in.includes(x)).join(', ')}`));
+    const works = (t: string) => missing(t).length === 0;
+    const usedInputs = (t: string) => RULES.tools[t].needs.flatMap(([, set]) => set).filter((x) => state.in.includes(x));
+    function satisfaction() {
+      const sat: Record<string, number> = {};
+      for (const o of state.out) sat[o] = 0;
+      for (const t of state.tool) if (works(t)) for (const [o, v] of Object.entries(RULES.tools[t].gives)) if (o in sat) sat[o] += v;
+      for (const o in sat) sat[o] = Math.min(100, sat[o]);
+      const vals = Object.values(sat);
+      return { sat, avg: vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : 0 };
+    }
+
+    function block(side: Side, name: string, extra = '') {
+      return `<button type="button" class="g-b g-b--${side}${name === fresh ? ' is-new' : ''}${extra}" data-side="${side}" data-name="${esc(name)}"`;
+    }
+
+    function render() {
+      const { sat, avg } = satisfaction();
+      // plateau
+      $('[data-col="in"]').innerHTML = `<span class="mono g-lbl">ENTRÉES</span>` + state.in.map((n) => `${block('in', n)}><span class="g-name">${esc(n)}</span></button>`).join('');
+      $('[data-col="tool"]').innerHTML = `<span class="mono g-lbl">OUTILS</span>` + state.tool.map((n) => {
+        const ok = works(n);
+        const miss = ok ? '' : `<span class="g-miss">Il manque : ${esc(missing(n).join(' + '))}</span>`;
+        return `${block('tool', n, ok ? ' is-on' : ' is-off')} title="${esc(needsText(n))}"><span class="g-name">${esc(n)}</span>${miss}</button>`;
+      }).join('') + (state.tool.length ? '' : `<span class="g-empty">Ajoutez des outils ici ↓</span>`);
+      $('[data-col="out"]').innerHTML = `<span class="mono g-lbl">SORTIES</span>` + state.out.map((n) => {
+        const v = sat[n] ?? 0;
+        return `${block('out', n)}><span class="g-name">${esc(n)}</span><span class="g-bar"><i style="width:${v}%"></i></span><span class="mono g-v">${v} %</span></button>`;
+      }).join('');
+      // réserves
+      (['in', 'tool', 'out'] as Side[]).forEach((side) => {
+        const pool = side === 'in' ? RULES.inputs : side === 'out' ? RULES.outputs : Object.keys(RULES.tools);
+        const max = side === 'in' ? RULES.maxIn : side === 'out' ? RULES.maxOut : RULES.maxTool;
+        const full = state[side].length >= max;
+        $(`[data-cap="${side}"]`).textContent = `${state[side].length}/${max}`;
+        $(`[data-tray="${side}"]`).innerHTML = pool.filter((n) => !state[side].includes(n)).map((n) =>
+          `<button type="button" class="g-chip" data-add="${side}" data-name="${esc(n)}"${full ? ' disabled' : ''}${side === 'tool' ? ` title="${esc(needsText(n))}"` : ''}>${esc(n)}</button>`).join('');
+      });
+      // score
+      $('[data-pct]').textContent = `${avg} %`;
+      root.style.setProperty('--needle', `${-60 + (avg / 100) * 110}deg`);
+      root.classList.toggle('is-won', avg >= RULES.goal);
+      const broken = state.tool.filter((t) => !works(t));
+      const msg = $('[data-msg]');
+      if (avg >= RULES.goal) {
+        msg.innerHTML = `<strong>Objectif atteint : ${avg} %.</strong> Il existe d'autres combinaisons gagnantes… La vraie version se construit ensemble : <a href="/gammes/observateur/">premier audit gratuit →</a>`;
+        if (!won) { won = true; root.classList.add('pop'); setTimeout(() => root.classList.remove('pop'), 700); }
+      } else {
+        won = false;
+        msg.innerHTML = broken.length
+          ? `<strong>${esc(broken[0])}</strong> ne fonctionne pas : il lui manque une entrée.`
+          : state.tool.length === 0
+            ? 'Ajoutez des outils au centre pour satisfaire vos sorties.'
+            : `Objectif : ${RULES.goal} % de satisfaction. Ajoutez ou changez des outils, et branchez les bonnes entrées.`;
+      }
+      fresh = '';
+      requestAnimationFrame(draw);
+    }
+
+    // géométrie à plat (avant rotation 3D)
+    function box(el: Element) {
+      let x = 0, y = 0, e = el as HTMLElement | null;
+      while (e && e !== board) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent as HTMLElement | null; }
+      const h = el as HTMLElement;
+      return { l: x, t: y, w: h.offsetWidth, h: h.offsetHeight };
+    }
+    function wire(a: { x: number; y: number }, b: { x: number; y: number }, cls: string) {
+      const p = document.createElementNS(NS, 'path');
+      const dx = (b.x - a.x) * 0.5;
+      p.setAttribute('d', `M${a.x} ${a.y} C${a.x + dx} ${a.y} ${b.x - dx} ${b.y} ${b.x} ${b.y}`);
+      p.setAttribute('class', cls);
+      svg.appendChild(p);
+    }
+    function draw() {
+      svg.setAttribute('viewBox', `0 0 ${board.offsetWidth} ${board.offsetHeight}`);
+      svg.replaceChildren();
+      const el = (side: Side, n: string) => root.querySelector(`.g-b[data-side="${side}"][data-name="${CSS.escape(n)}"]`);
+      for (const t of state.tool) {
+        const te = el('tool', t); if (!te) continue;
+        const tb = box(te);
+        for (const i of usedInputs(t)) {
+          const ie = el('in', i); if (!ie) continue;
+          const ib = box(ie);
+          wire({ x: ib.l + ib.w, y: ib.t + ib.h / 2 }, { x: tb.l, y: tb.t + tb.h / 2 }, works(t) ? 'w on' : 'w');
+        }
+        if (!works(t)) continue;
+        for (const o of Object.keys(RULES.tools[t].gives)) {
+          const oe = el('out', o); if (!oe) continue;
+          const ob = box(oe);
+          wire({ x: tb.l + tb.w, y: tb.t + tb.h / 2 }, { x: ob.l, y: ob.t + ob.h / 2 }, 'w on w--out');
+        }
+      }
+    }
+
+    root.addEventListener('click', (e) => {
+      const t = e.target as HTMLElement;
+      const add = t.closest<HTMLElement>('[data-add]');
+      const rm = t.closest<HTMLElement>('.g-b');
+      if (add && !add.hasAttribute('disabled')) {
+        const side = add.dataset.add as Side, name = add.dataset.name!;
+        state[side].push(name); fresh = name; render();
+        root.querySelector<HTMLElement>(`[data-add="${side}"]:not([disabled])`)?.focus({ preventScroll: true });
+      } else if (rm) {
+        const side = rm.dataset.side as Side, name = rm.dataset.name!;
+        state[side] = state[side].filter((x) => x !== name); render();
+      } else if (t.closest('[data-reset]')) {
+        state = structuredClone(RULES.start); render();
+      }
+    });
+    // survol d'un outil : met en évidence ses entrées nécessaires
+    root.addEventListener('mouseover', (e) => {
+      const el = (e.target as HTMLElement).closest<HTMLElement>('.g-b--tool, [data-add="tool"]');
+      root.querySelectorAll('.is-need').forEach((x) => x.classList.remove('is-need'));
+      if (!el) return;
+      const need = RULES.tools[el.dataset.name!]?.needs.flatMap(([, s]) => s) ?? [];
+      root.querySelectorAll<HTMLElement>('.g-b--in, [data-add="in"]').forEach((x) => { if (need.includes(x.dataset.name!)) x.classList.add('is-need'); });
+    });
+
+    render();
+    new ResizeObserver(() => draw()).observe(board);
+    document.fonts?.ready.then(draw);
+  }
+</script>
+
+<style is:global>
+  .game {
+    --needle: 0deg; --gz: 16px;
+    position: relative; background: var(--ink); color: #fff; border-radius: 22px; padding: 1.3rem;
+    box-shadow: 0 30px 60px -30px rgb(18 16 26 / .6); font-size: .9rem;
+  }
+  .game .mono { font-family: var(--font-mono); }
+  .g-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+  .g-title { font-size: .75rem; color: #b9b2d6; }
+  .g-score { display: flex; align-items: center; gap: .6rem; }
+  .g-gauge { width: 46px; height: 46px; }
+  .g-needle { transform-origin: 32px 32px; transform: rotate(var(--needle)); transition: transform .6s cubic-bezier(.3, 1.5, .5, 1); }
+  .g-k { display: block; font-size: .62rem; color: #b9b2d6; }
+  .g-pct { font-family: var(--font-title); font-size: 1.6rem; line-height: 1; }
+  .game.is-won .g-pct { color: var(--orange-light); }
+  .game.pop .g-gauge { animation: g-pop .6s ease; }
+  @keyframes g-pop { 40% { transform: scale(1.25) rotate(-8deg); } }
+  .g-msg { margin: .8rem 0 0; font-size: .86rem; color: #d6d0ec; min-height: 2.6em; }
+  .g-msg strong { color: #fff; }
+  .g-msg a { color: var(--orange-light); font-weight: 700; }
+
+  .g-stage { margin: .6rem 0 1rem; }
+  .g-board { position: relative; display: grid; grid-template-columns: 1fr 1.15fr 1fr; gap: 2rem; align-items: start; padding: 1rem .9rem; border-radius: 10px; background-color: #1b1733;
+    background-image: linear-gradient(rgb(185 166 255 / .07) 1px, transparent 1px), linear-gradient(90deg, rgb(185 166 255 / .07) 1px, transparent 1px); background-size: 22px 22px; }
+  .g-wires { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+  .g-wires .w { fill: none; stroke: #4a4366; stroke-width: 2; stroke-dasharray: 3 5; }
+  .g-wires .w.on { stroke: var(--orange); stroke-dasharray: 9 5; animation: g-wire .9s linear infinite; filter: drop-shadow(0 0 3px rgb(255 107 26 / .8)); }
+  .g-wires .w--out { stroke: #b9a6ff; filter: drop-shadow(0 0 3px rgb(185 166 255 / .7)); }
+  @keyframes g-wire { to { stroke-dashoffset: -28; } }
+  .g-col { position: relative; display: flex; flex-direction: column; gap: .5rem; min-height: 9rem; }
+  .g-lbl { font-size: .6rem; color: #8f88aa; letter-spacing: .06em; }
+  .g-empty { font-size: .78rem; color: #8f88aa; border: 1.5px dashed #4a4366; border-radius: 10px; padding: .8rem .6rem; text-align: center; }
+
+  .g-b { position: relative; display: block; width: 100%; text-align: left; cursor: pointer; font: 600 .8rem/1.2 var(--font-text); color: #fff;
+    background: #221d38; border: 1px solid #3a3352; border-radius: 8px; padding: .5rem .6rem; transition: transform .2s, opacity .2s, border-color .2s; }
+  .g-b:hover { border-color: var(--orange-light); }
+  .g-b--in.is-need { border-color: var(--orange); box-shadow: 0 0 0 2px rgb(255 107 26 / .35); }
+  .g-b--tool.is-on { background: #fff; color: var(--ink); border-color: #fff; }
+  .g-b--tool.is-off { background: transparent; border-style: dashed; color: #d6d0ec; }
+  .g-miss { display: block; margin-top: .25rem; font-weight: 500; font-size: .7rem; color: var(--orange-light); }
+  .g-b--out { border-color: var(--orange); }
+  .g-bar { display: block; height: 6px; background: #3a3352; border-radius: 99px; margin-top: .35rem; overflow: hidden; }
+  .g-bar i { display: block; height: 100%; background: linear-gradient(90deg, #ff9a5c, #ff6b1a); border-radius: 99px; transition: width .5s ease; }
+  .g-v { font-size: .66rem; color: #d6d0ec; }
+  .g-b.is-new { animation: g-in .4s cubic-bezier(.3, 1.6, .5, 1); }
+  @keyframes g-in { from { opacity: 0; transform: translateY(-12px) scale(.9); } }
+
+  .g-trays { display: grid; gap: .55rem; margin-top: .4rem; }
+  .g-tray { display: flex; gap: .6rem; align-items: baseline; }
+  .g-tk { flex: none; width: 7.2rem; font-size: .64rem; color: #b9b2d6; }
+  .g-chips { display: flex; flex-wrap: wrap; gap: .35rem; }
+  .g-chip { font: 600 .74rem/1 var(--font-text); color: #fff; background: #1f1b2e; border: 1px dashed #5a5275; border-radius: 99px; padding: .4rem .6rem; cursor: pointer; }
+  .g-chip:hover:not([disabled]) { border-color: var(--orange-light); border-style: solid; }
+  .g-chip[disabled] { opacity: .35; cursor: not-allowed; }
+  .g-chip.is-need { border-color: var(--orange); border-style: solid; color: var(--orange-light); opacity: 1; }
+  .g-foot { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-top: .8rem; }
+  .g-help { font-size: .7rem; color: #8f88aa; }
+  .g-reset { font: 600 .74rem/1 var(--font-text); color: #d6d0ec; background: none; border: 1px solid #4a4366; border-radius: 8px; padding: .45rem .7rem; cursor: pointer; flex: none; }
+  .g-reset:hover { color: #fff; border-color: #fff; }
+
+  /* Relief 3D (grands écrans) : plateau légèrement incliné, blocs en volume */
+  @media (min-width: 1000px) {
+    .g-stage { perspective: 1300px; perspective-origin: 50% 20%; margin-bottom: 2rem; }
+    .g-board { transform: rotateX(22deg) rotateY(-12deg); transform-style: preserve-3d; }
+    .g-board::before { content: ''; position: absolute; left: 0; top: 100%; width: 100%; height: 22px; transform-origin: top; transform: rotateX(-90deg); background: linear-gradient(#141127, #0c0a18); }
+    .g-wires { transform: translateZ(1px); }
+    .g-col { transform-style: preserve-3d; }
+    .g-b { --face: #15121f; transform: translateZ(var(--gz)); transform-style: preserve-3d; }
+    .g-b::before { content: ''; position: absolute; left: -1px; top: 100%; width: calc(100% + 2px); height: var(--gz); transform-origin: top; transform: rotateX(-90deg); background: var(--face); border-radius: 0 0 4px 4px; pointer-events: none; }
+    .g-b--tool.is-on { --face: #a58bff; }
+    .g-b--tool.is-off { --gz: 2px; --face: transparent; }
+    .g-b--out { --face: #8a3208; }
+    .g-b:hover { transform: translateZ(calc(var(--gz) + 6px)); }
+    .g-b.is-new { animation: g-drop .5s cubic-bezier(.3, 1.4, .5, 1); }
+    @keyframes g-drop { from { opacity: 0; transform: translateZ(80px); } to { opacity: 1; transform: translateZ(var(--gz)); } }
+  }
+  @media (max-width: 560px) {
+    .g-board { gap: .9rem; padding: .7rem .5rem; }
+    .g-b { font-size: .7rem; padding: .4rem .45rem; }
+    .g-tray { flex-direction: column; gap: .3rem; }
+    .g-help { display: none; }
+  }
+</style>
