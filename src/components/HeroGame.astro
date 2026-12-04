@@ -1,11 +1,12 @@
 ---
 /**
  * Mini-jeu de l'accueil : composez l'outil de votre entreprise.
- * - Entrées (sources de données, 4 max) → Outils (5 max) → Sorties (destinataires, 4 max)
- * - Chaque outil ne fonctionne que si ses entrées nécessaires sont branchées.
- * - Chaque outil qui fonctionne apporte de la satisfaction à certaines sorties.
- * - Objectif : 90 % de satisfaction moyenne. Plusieurs combinaisons y mènent.
- * Les règles sont dans RULES ci-dessous : modifiez-les librement.
+ * - Entrées (vos logiciels et données) → Outils → Sorties (les personnes servies).
+ * - Un outil ne marche que si ses entrées nécessaires sont branchées.
+ * - Chaque outil qui marche apporte de la satisfaction à certaines sorties.
+ * - 3 niveaux = les 3 gammes (Constructeur, Assembleur, Façonneur) : limites et objectif propres.
+ *   Plusieurs combinaisons gagnantes à chaque niveau.
+ * Tout se règle dans RULES ci-dessous.
  */
 ---
 <div class="game" data-game>
@@ -21,20 +22,27 @@
         <circle cx="32" cy="32" r="5.2" fill="#ff6b1a" />
       </svg>
       <div>
-        <span class="mono g-k">SATISFACTION</span>
+        <span class="mono g-k">SATISFACTION · OBJECTIF <span class="g-goal" data-goal></span></span>
         <strong class="g-pct" data-pct>0 %</strong>
       </div>
     </div>
   </div>
 
+  <div class="g-levels" role="group" aria-label="Niveau">
+    <button type="button" class="g-lv" data-level="constructeur"><span>NIVEAU 1 · 1 OUTIL</span><b>Constructeur</b></button>
+    <button type="button" class="g-lv" data-level="assembleur"><span>NIVEAU 2 · 3 OUTILS</span><b>Assembleur</b></button>
+    <button type="button" class="g-lv" data-level="faconneur"><span>NIVEAU 3 · 5 OUTILS</span><b>Façonneur</b></button>
+  </div>
+  <p class="g-pitch" data-pitch></p>
   <p class="g-msg" data-msg></p>
 
-  <div class="g-stage">
+  <div class="g-wrap" data-wrap>
     <div class="g-board" data-board>
       <svg class="g-wires" aria-hidden="true" data-svg></svg>
-      <div class="g-col" data-col="in"></div>
-      <div class="g-col g-col--tools" data-col="tool"></div>
-      <div class="g-col" data-col="out"></div>
+      <span class="mono g-lbl" data-lbl="in">ENTRÉES</span>
+      <span class="mono g-lbl" data-lbl="tool">OUTILS</span>
+      <span class="mono g-lbl" data-lbl="out">SORTIES</span>
+      <div data-nodes></div>
     </div>
   </div>
 
@@ -44,7 +52,7 @@
     <div class="g-tray"><span class="mono g-tk">+ SORTIES <span data-cap="out"></span></span><div class="g-chips" data-tray="out"></div></div>
   </div>
   <div class="g-foot">
-    <span class="g-help">Cliquez un élément du plateau pour le retirer. Survolez un outil pour voir ce qu'il lui faut.</span>
+    <span class="g-help">Cliquez un bloc pour le retirer. Survolez un outil pour voir les entrées qu'il lui faut.</span>
     <button type="button" class="g-reset" data-reset>Recommencer</button>
   </div>
 </div>
@@ -52,47 +60,94 @@
 <script>
   type Group = [number, string[]];
   const RULES = {
-    maxIn: 4, maxTool: 5, maxOut: 4, goal: 90,
+    // Les 3 niveaux reprennent les 3 gammes
+    levels: [
+      { id: 'constructeur', name: 'Constructeur', sub: '1 outil', price: 'dès 1 200 €', pitch: 'Une tâche répétitive, automatisée de bout en bout.',
+        maxIn: 2, maxTool: 1, maxOut: 1, goal: 40, start: { in: ['CRM', 'Comptabilité'], tool: [], out: ['Direction'] } },
+      { id: 'assembleur', name: 'Assembleur', sub: '3 outils', price: 'dès 3 500 €', pitch: 'Plusieurs outils reliés, des données enfin centralisées.',
+        maxIn: 3, maxTool: 3, maxOut: 3, goal: 65, start: { in: ['CRM', 'Logiciels métier', 'E-mails'], tool: ['Tableau de bord'], out: ['Direction', 'Équipes', 'Clients'] } },
+      { id: 'faconneur', name: 'Façonneur', sub: '5 outils', price: 'dès 7 500 €', pitch: 'Votre logiciel métier complet, relié à tout le reste.',
+        maxIn: 4, maxTool: 5, maxOut: 4, goal: 90, start: { in: ['CRM', 'Logiciels métier', 'E-mails', 'Documentation interne'], tool: ['Tableau de bord', 'Portail client'], out: ['Direction', 'Équipes', 'Clients'] } },
+    ],
+    defaultLevel: 1,
     inputs: ['CRM', 'Logiciels métier', 'E-mails', 'Documentation interne', 'Site internet', 'Tableurs', 'Comptabilité', 'Agenda partagé', 'Formulaires en ligne'],
     outputs: ['Direction', 'Équipes', 'Clients', 'Commerciaux', 'Service client', 'Expert-comptable', 'Fournisseurs'],
+    // needs : groupes [nombre requis, entrées possibles] ; gives : % de satisfaction apportés à chaque sortie
     tools: {
-      'Tableau de bord': { needs: [[2, ['CRM', 'Comptabilité', 'Logiciels métier', 'Tableurs']]] as Group[], gives: { Direction: 55, 'Équipes': 15, Commerciaux: 15, 'Expert-comptable': 20, Fournisseurs: 10 } },
-      'Assistant IA': { needs: [[1, ['Documentation interne', 'E-mails']]] as Group[], gives: { 'Équipes': 40, Clients: 30, 'Service client': 45 } },
-      'Portail client': { needs: [[1, ['CRM']], [1, ['Logiciels métier', 'Comptabilité', 'Formulaires en ligne']]] as Group[], gives: { Clients: 50, Direction: 15, 'Service client': 30, Fournisseurs: 20 } },
-      'Plateforme de formation': { needs: [[1, ['Documentation interne']]] as Group[], gives: { 'Équipes': 45, 'Service client': 15 } },
-      'Application mobile': { needs: [[1, ['Logiciels métier', 'Agenda partagé']], [1, ['CRM', 'Tableurs', 'E-mails']]] as Group[], gives: { 'Équipes': 30, Commerciaux: 35, Clients: 25, Direction: 15 } },
-      'Générateur de documents': { needs: [[1, ['Formulaires en ligne', 'CRM', 'Tableurs']], [1, ['Comptabilité', 'Logiciels métier']]] as Group[], gives: { 'Expert-comptable': 50, Fournisseurs: 35, Clients: 20, Direction: 25 } },
-      'Carte interactive': { needs: [[1, ['Site internet', 'CRM']]] as Group[], gives: { Clients: 35, Commerciaux: 30, Direction: 30 } },
-      'Plugin de navigateur': { needs: [[1, ['E-mails', 'CRM']]] as Group[], gives: { 'Équipes': 25, Commerciaux: 30, 'Service client': 20 } },
+      'Tableau de bord': { needs: [[2, ['CRM', 'Comptabilité', 'Logiciels métier', 'Tableurs']]] as Group[], gives: { Direction: 70, 'Expert-comptable': 30, Commerciaux: 25 } },
+      'Assistant IA': { needs: [[1, ['Documentation interne', 'E-mails']]] as Group[], gives: { 'Service client': 50, 'Équipes': 40, Clients: 30 } },
+      'Portail client': { needs: [[1, ['CRM']], [1, ['Logiciels métier', 'Comptabilité', 'Formulaires en ligne']]] as Group[], gives: { Clients: 50, Fournisseurs: 35, 'Service client': 30 } },
+      'Plateforme de formation': { needs: [[1, ['Documentation interne']]] as Group[], gives: { 'Équipes': 50, 'Service client': 20 } },
+      'Application mobile': { needs: [[1, ['Logiciels métier', 'Agenda partagé']], [1, ['CRM', 'Tableurs', 'E-mails']]] as Group[], gives: { Commerciaux: 45, 'Équipes': 35, Clients: 30 } },
+      'Générateur de documents': { needs: [[1, ['Formulaires en ligne', 'CRM', 'Tableurs']], [1, ['Comptabilité', 'Logiciels métier']]] as Group[], gives: { 'Expert-comptable': 60, Fournisseurs: 50, Direction: 30 } },
+      'Carte interactive': { needs: [[1, ['Site internet', 'CRM']]] as Group[], gives: { Direction: 40, Clients: 40, Commerciaux: 35 } },
+      'Plugin de navigateur': { needs: [[1, ['E-mails', 'CRM']]] as Group[], gives: { Commerciaux: 35, 'Équipes': 30, Fournisseurs: 30 } },
     } as Record<string, { needs: Group[]; gives: Record<string, number> }>,
-    start: {
-      in: ['CRM', 'Logiciels métier', 'E-mails', 'Documentation interne'],
-      tool: ['Tableau de bord', 'Portail client'],
-      out: ['Direction', 'Équipes', 'Clients'],
-    },
+  };
+  type Level = (typeof RULES.levels)[number];
+
+  // Pictogrammes maison (trait 24×24)
+  const ICONS: Record<string, string> = {
+    'CRM': '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16.5c.6-1.6 1.8-2.4 3.2-2.4s2.6.8 3.2 2.4M14 10h4M14 13.5h4"/>',
+    'Logiciels métier': '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 8.5h18M7 13h5M7 16h8"/>',
+    'E-mails': '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6 8.5 7 8.5-7"/>',
+    'Documentation interne': '<path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5zM20 5.5c0-.8-.7-1.5-1.5-1.5H13v16h5.5c.8 0 1.5-.7 1.5-1.5z"/>',
+    'Site internet': '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.6 5.6 3.6 9s-1.1 6.4-3.6 9c-2.5-2.6-3.6-5.6-3.6-9S9.5 5.6 12 3z"/>',
+    'Tableurs': '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9.5h18M3 15h18M9 4v16"/>',
+    'Comptabilité': '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/>',
+    'Agenda partagé': '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    'Formulaires en ligne': '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h4"/>',
+    'Tableau de bord': '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 16v-4M12 16V8M16 16v-6"/>',
+    'Assistant IA': '<path d="M11 3l1.8 5.2L18 10l-5.2 1.8L11 17l-1.8-5.2L4 10l5.2-1.8z"/><path d="M18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/>',
+    'Portail client': '<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l4-4-4-4M14 12H4"/>',
+    'Plateforme de formation': '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c1.7 1.5 3.7 2 6 2s4.3-.5 6-2v-5M22 9v6"/>',
+    'Application mobile': '<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18h2"/>',
+    'Générateur de documents': '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/>',
+    'Carte interactive': '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+    'Plugin de navigateur': '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 8.5h18M10 14.5h4M12 12.5v4"/>',
+    'Direction': '<path d="M5 21V4h11l-2 4 2 4H5"/>',
+    'Équipes': '<circle cx="9" cy="8" r="3"/><path d="M3 19c.8-3 3.1-4.6 6-4.6s5.2 1.6 6 4.6"/><circle cx="17" cy="9" r="2.3"/><path d="M16.5 14.5c2.2.2 3.8 1.6 4.5 4"/>',
+    'Clients': '<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c.9 1.2 2.1 1.8 3.5 1.8s2.6-.6 3.5-1.8M9 9.5h.01M15 9.5h.01"/>',
+    'Commerciaux': '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 12.5h18"/>',
+    'Service client': '<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="13" width="4" height="6" rx="1.5"/><rect x="17" y="13" width="4" height="6" rx="1.5"/><path d="M19 19c0 1.2-1.5 2-4 2h-2"/>',
+    'Expert-comptable': '<circle cx="7.5" cy="7.5" r="2.5"/><circle cx="16.5" cy="16.5" r="2.5"/><path d="M19 5 5 19"/>',
+    'Fournisseurs': '<path d="M2 6h12v10H2zM14 9h4l3 3v4h-7"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>',
   };
 
   const NS = 'http://www.w3.org/2000/svg';
+  type Side = 'in' | 'tool' | 'out';
+  type Pos = { x: number; y: number; w: number; h: number };
+  const H_NODE: Record<Side, number> = { in: 48, tool: 72, out: 64 };
+  const TOP = 30, VGAP = 14, MIN_W = 480;
+
   for (const root of document.querySelectorAll<HTMLElement>('[data-game]')) {
     if (root.dataset.ready) continue;
     root.dataset.ready = '1';
     const $ = <T extends Element>(s: string) => root.querySelector<T>(s)!;
+    const wrap = $<HTMLElement>('[data-wrap]');
     const board = $<HTMLElement>('[data-board]');
+    const layer = $<HTMLElement>('[data-nodes]');
     const svg = $<SVGSVGElement>('[data-svg]');
-    type Side = 'in' | 'tool' | 'out';
-    let state: Record<Side, string[]> = structuredClone(RULES.start);
-    let fresh = '';
+    let lv: Level = RULES.levels[RULES.defaultLevel];
+    let state: Record<Side, string[]> = structuredClone(lv.start);
     let won = false;
+    let hover = '';
+    const nodes = new Map<string, HTMLButtonElement>();
+    const cur = new Map<string, Pos>();
+    let target = new Map<string, Pos>();
+    let edges: { a: string; b: string; kind: 'in' | 'out' | 'off'; label?: string }[] = [];
 
     const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+    const key = (side: Side, n: string) => `${side}:${n}`;
     const groupText = ([k, set]: Group) => (set.length === 1 ? set[0] : k === 1 ? set.join(' ou ') : `${k} parmi ${set.join(', ')}`);
     const needsText = (t: string) => 'Besoin : ' + RULES.tools[t].needs.map(groupText).join(' + ');
     const missing = (t: string) => RULES.tools[t].needs
       .map(([k, set]) => ({ k, set, have: set.filter((x) => state.in.includes(x)).length }))
       .filter((g) => g.have < g.k)
-      .map((g) => (g.set.length === 1 ? g.set[0] : g.k - g.have === 1 && g.k === 1 ? g.set.join(' ou ') : `${g.k - g.have} de plus parmi ${g.set.filter((x) => !state.in.includes(x)).join(', ')}`));
+      .map((g) => (g.set.length === 1 ? g.set[0] : g.k === 1 ? g.set.join(' ou ') : `${g.k - g.have} de plus parmi ${g.set.filter((x) => !state.in.includes(x)).join(', ')}`));
     const works = (t: string) => missing(t).length === 0;
-    const usedInputs = (t: string) => RULES.tools[t].needs.flatMap(([, set]) => set).filter((x) => state.in.includes(x));
+    // entrées réellement branchées : pour chaque groupe, les k premières disponibles
+    const usedInputs = (t: string) => RULES.tools[t].needs.flatMap(([k, set]) => state.in.filter((x) => set.includes(x)).slice(0, k));
     function satisfaction() {
       const sat: Record<string, number> = {};
       for (const o of state.out) sat[o] = 0;
@@ -102,84 +157,189 @@
       return { sat, avg: vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : 0 };
     }
 
-    function block(side: Side, name: string, extra = '') {
-      return `<button type="button" class="g-b g-b--${side}${name === fresh ? ' is-new' : ''}${extra}" data-side="${side}" data-name="${esc(name)}"`;
+    // ---------- Disposition : colonnes, ordre qui limite les croisements ----------
+    function layout() {
+      edges = [];
+      for (const t of state.tool) {
+        const ok = works(t);
+        for (const i of usedInputs(t)) edges.push({ a: key('in', i), b: key('tool', t), kind: ok ? 'in' : 'off' });
+        if (ok) for (const [o, v] of Object.entries(RULES.tools[t].gives)) if (state.out.includes(o)) edges.push({ a: key('tool', t), b: key('out', o), kind: 'out', label: `+${v} %` });
+      }
+      const order: Record<Side, string[]> = { in: [...state.in], tool: [...state.tool], out: [...state.out] };
+      const rank = (side: Side) => new Map(order[side].map((n, i) => [key(side, n), i / Math.max(1, order[side].length - 1)]));
+      const sortBy = (side: Side, ref: Map<string, number>, ends: 'a' | 'b') => {
+        const own = rank(side);
+        order[side].sort((x, y) => {
+          const bc = (n: string) => {
+            const k = key(side, n);
+            const v = edges.filter((e) => (ends === 'a' ? e.b : e.a) === k).map((e) => ref.get(ends === 'a' ? e.a : e.b)).filter((r): r is number => r !== undefined);
+            return v.length ? v.reduce((s, r) => s + r, 0) / v.length : own.get(k)!;
+          };
+          return bc(x) - bc(y);
+        });
+      };
+      for (let pass = 0; pass < 3; pass++) {
+        sortBy('tool', rank('in'), 'a');
+        sortBy('out', rank('tool'), 'a');
+        sortBy('in', rank('tool'), 'b');
+      }
+      sortBy('tool', rank('in'), 'a');
+      sortBy('out', rank('tool'), 'a');
+
+      const cs = getComputedStyle(wrap);
+      const W = Math.max(wrap.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), 1);
+      const L = Math.max(W, MIN_W);
+      const gap = Math.max(64, L * 0.12);
+      const nw = (L - 2 * gap) / 3;
+      const colH = (side: Side) => order[side].length * H_NODE[side] + Math.max(0, order[side].length - 1) * VGAP;
+      const H = Math.max(210, TOP + Math.max(colH('in'), colH('tool'), colH('out'), 110) + 12);
+      target = new Map();
+      (['in', 'tool', 'out'] as Side[]).forEach((side, c) => {
+        let y = TOP + (H - TOP - 12 - colH(side)) / 2;
+        for (const n of order[side]) { target.set(key(side, n), { x: c * (nw + gap), y, w: nw, h: H_NODE[side] }); y += H_NODE[side] + VGAP; }
+        const lbl = $<HTMLElement>(`[data-lbl="${side}"]`); lbl.style.left = `${c * (nw + gap)}px`;
+      });
+      board.style.width = `${L}px`;
+      board.style.height = `${H}px`;
+      (board.style as any).zoom = W < MIN_W ? String(W / MIN_W) : '';
+      const empty = $<HTMLElement>('[data-empty]');
+      empty.style.cssText = `left:${nw + gap}px;width:${nw}px;top:${TOP + (H - TOP - 12 - 72) / 2}px`;
+      empty.hidden = state.tool.length > 0;
     }
 
-    function render() {
-      const { sat, avg } = satisfaction();
-      // plateau
-      $('[data-col="in"]').innerHTML = `<span class="mono g-lbl">ENTRÉES</span>` + state.in.map((n) => `${block('in', n)}><span class="g-name">${esc(n)}</span></button>`).join('');
-      $('[data-col="tool"]').innerHTML = `<span class="mono g-lbl">OUTILS</span>` + state.tool.map((n) => {
-        const ok = works(n);
-        const miss = ok ? '' : `<span class="g-miss">Il manque : ${esc(missing(n).join(' + '))}</span>`;
-        return `${block('tool', n, ok ? ' is-on' : ' is-off')} title="${esc(needsText(n))}"><span class="g-name">${esc(n)}</span>${miss}</button>`;
-      }).join('') + (state.tool.length ? '' : `<span class="g-empty">Ajoutez des outils ici ↓</span>`);
-      $('[data-col="out"]').innerHTML = `<span class="mono g-lbl">SORTIES</span>` + state.out.map((n) => {
+    // ---------- Rendu des blocs (réutilisés pour pouvoir les animer) ----------
+    function nodeHTML(side: Side, n: string, sat: Record<string, number>) {
+      let sub = '';
+      if (side === 'in') {
+        const c = state.tool.filter((t) => works(t) && usedInputs(t).includes(n)).length;
+        sub = `<span class="g-sub">${c ? `→ ${c} outil${c > 1 ? 's' : ''}` : 'non utilisée'}</span>`;
+      } else if (side === 'tool') {
+        sub = works(n) ? `<span class="g-sub g-ok">● En marche</span>` : `<span class="g-sub g-miss">Il manque : ${esc(missing(n).join(' + '))}</span>`;
+      } else {
         const v = sat[n] ?? 0;
-        return `${block('out', n)}><span class="g-name">${esc(n)}</span><span class="g-bar"><i style="width:${v}%"></i></span><span class="mono g-v">${v} %</span></button>`;
-      }).join('');
+        sub = `<span class="g-bar"><i style="width:${v}%"></i></span><span class="g-sub"><b>${v} %</b> satisfait</span>`;
+      }
+      return `<span class="g-ico"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] ?? ''}</svg></span><span class="g-txt"><span class="g-name">${esc(n)}</span>${sub}</span><span class="g-x" aria-hidden="true">×</span>`;
+    }
+
+    function render(freshKey = '') {
+      const { sat, avg } = satisfaction();
+      layout();
+      const want = new Set<string>();
+      (['in', 'tool', 'out'] as Side[]).forEach((side) => {
+        for (const n of state[side]) {
+          const k = key(side, n); want.add(k);
+          let el = nodes.get(k);
+          if (!el) {
+            el = document.createElement('button');
+            el.type = 'button'; el.dataset.side = side; el.dataset.name = n; el.dataset.key = k;
+            el.setAttribute('aria-label', `Retirer ${n}`);
+            if (side === 'tool') el.title = needsText(n);
+            layer.appendChild(el); nodes.set(k, el);
+            cur.set(k, { ...target.get(k)! });
+            if (k === freshKey) { el.classList.add('is-new'); setTimeout(() => el!.classList.remove('is-new'), 500); }
+          }
+          el.className = `g-n g-n--${side}${side === 'tool' ? (works(n) ? ' is-on' : ' is-off') : ''}${side === 'out' && (sat[n] ?? 0) >= 100 ? ' is-full' : ''}${el.classList.contains('is-new') ? ' is-new' : ''}`;
+          el.innerHTML = nodeHTML(side, n, sat);
+        }
+      });
+      for (const [k, el] of nodes) if (!want.has(k)) { el.remove(); nodes.delete(k); cur.delete(k); }
+
       // réserves
       (['in', 'tool', 'out'] as Side[]).forEach((side) => {
         const pool = side === 'in' ? RULES.inputs : side === 'out' ? RULES.outputs : Object.keys(RULES.tools);
-        const max = side === 'in' ? RULES.maxIn : side === 'out' ? RULES.maxOut : RULES.maxTool;
+        const max = side === 'in' ? lv.maxIn : side === 'out' ? lv.maxOut : lv.maxTool;
         const full = state[side].length >= max;
         $(`[data-cap="${side}"]`).textContent = `${state[side].length}/${max}`;
         $(`[data-tray="${side}"]`).innerHTML = pool.filter((n) => !state[side].includes(n)).map((n) =>
           `<button type="button" class="g-chip" data-add="${side}" data-name="${esc(n)}"${full ? ' disabled' : ''}${side === 'tool' ? ` title="${esc(needsText(n))}"` : ''}>${esc(n)}</button>`).join('');
       });
-      // score
+
+      // score + message
       $('[data-pct]').textContent = `${avg} %`;
       root.style.setProperty('--needle', `${-60 + (avg / 100) * 110}deg`);
-      root.classList.toggle('is-won', avg >= RULES.goal);
+      root.classList.toggle('is-won', avg >= lv.goal);
+      $('[data-goal]').textContent = `${lv.goal} %`;
+      root.querySelectorAll<HTMLElement>('[data-level]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.level === lv.id)));
+      $('[data-pitch]').innerHTML = `<strong>${lv.name}</strong> · ${lv.pitch} <a href="/gammes/${lv.id}/">${lv.price} →</a>`;
       const broken = state.tool.filter((t) => !works(t));
       const msg = $('[data-msg]');
-      if (avg >= RULES.goal) {
-        msg.innerHTML = `<strong>Objectif atteint : ${avg} %.</strong> Il existe d'autres combinaisons gagnantes… La vraie version se construit ensemble : <a href="/gammes/observateur/">premier audit gratuit →</a>`;
+      if (avg >= lv.goal) {
+        const i = RULES.levels.indexOf(lv), next = RULES.levels[i + 1];
+        msg.innerHTML = `<strong>Niveau ${lv.name} réussi : ${avg} %.</strong> D'autres combinaisons marchent aussi. ` + (next
+          ? `<button type="button" class="g-link" data-level="${next.id}">Passer au niveau ${next.name} →</button>`
+          : `La vraie version se construit ensemble : <a href="/gammes/observateur/">premier audit gratuit →</a>`);
         if (!won) { won = true; root.classList.add('pop'); setTimeout(() => root.classList.remove('pop'), 700); }
       } else {
         won = false;
         msg.innerHTML = broken.length
-          ? `<strong>${esc(broken[0])}</strong> ne fonctionne pas : il lui manque une entrée.`
+          ? `<strong>${esc(broken[0])}</strong> est à l'arrêt : branchez-lui la bonne entrée.`
           : state.tool.length === 0
             ? 'Ajoutez des outils au centre pour satisfaire vos sorties.'
-            : `Objectif : ${RULES.goal} % de satisfaction. Ajoutez ou changez des outils, et branchez les bonnes entrées.`;
+            : `Objectif : ${lv.goal} % de satisfaction${lv.maxTool === 1 ? ' avec un seul outil' : ''}. Choisissez les outils qui servent vos sorties, et donnez-leur les bonnes entrées.`;
       }
-      fresh = '';
-      requestAnimationFrame(draw);
+      animate();
     }
 
-    // géométrie à plat (avant rotation 3D)
-    function box(el: Element) {
-      let x = 0, y = 0, e = el as HTMLElement | null;
-      while (e && e !== board) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent as HTMLElement | null; }
-      const h = el as HTMLElement;
-      return { l: x, t: y, w: h.offsetWidth, h: h.offsetHeight };
-    }
-    function wire(a: { x: number; y: number }, b: { x: number; y: number }, cls: string) {
-      const p = document.createElementNS(NS, 'path');
-      const dx = (b.x - a.x) * 0.5;
-      p.setAttribute('d', `M${a.x} ${a.y} C${a.x + dx} ${a.y} ${b.x - dx} ${b.y} ${b.x} ${b.y}`);
-      p.setAttribute('class', cls);
-      svg.appendChild(p);
-    }
-    function draw() {
-      svg.setAttribute('viewBox', `0 0 ${board.offsetWidth} ${board.offsetHeight}`);
-      svg.replaceChildren();
-      const el = (side: Side, n: string) => root.querySelector(`.g-b[data-side="${side}"][data-name="${CSS.escape(n)}"]`);
-      for (const t of state.tool) {
-        const te = el('tool', t); if (!te) continue;
-        const tb = box(te);
-        for (const i of usedInputs(t)) {
-          const ie = el('in', i); if (!ie) continue;
-          const ib = box(ie);
-          wire({ x: ib.l + ib.w, y: ib.t + ib.h / 2 }, { x: tb.l, y: tb.t + tb.h / 2 }, works(t) ? 'w on' : 'w');
+    // ---------- Animation des positions + câbles ----------
+    let raf = 0;
+    function animate() {
+      cancelAnimationFrame(raf);
+      const from = new Map([...cur].map(([k, p]) => [k, { ...p }]));
+      const t0 = performance.now(), dur = 380;
+      const step = (now: number) => {
+        const t = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - t, 3);
+        for (const [k, to] of target) {
+          const f = from.get(k) ?? to;
+          cur.set(k, { x: f.x + (to.x - f.x) * e, y: f.y + (to.y - f.y) * e, w: f.w + (to.w - f.w) * e, h: to.h });
+          const el = nodes.get(k); const p = cur.get(k)!;
+          if (el) el.style.cssText = `left:${p.x}px;top:${p.y}px;width:${p.w}px;height:${p.h}px`;
         }
-        if (!works(t)) continue;
-        for (const o of Object.keys(RULES.tools[t].gives)) {
-          const oe = el('out', o); if (!oe) continue;
-          const ob = box(oe);
-          wire({ x: tb.l + tb.w, y: tb.t + tb.h / 2 }, { x: ob.l, y: ob.t + ob.h / 2 }, 'w on w--out');
+        draw();
+        if (t < 1) raf = requestAnimationFrame(step);
+      };
+      raf = requestAnimationFrame(step);
+    }
+
+    function draw() {
+      svg.setAttribute('viewBox', `0 0 ${board.style.width.replace('px', '')} ${board.style.height.replace('px', '')}`);
+      svg.replaceChildren();
+      // ports répartis sur la hauteur des outils, triés par position de l'autre extrémité
+      const portY = new Map<string, number>();
+      const cy = (k: string) => { const p = cur.get(k)!; return p.y + p.h / 2; };
+      for (const n of state.tool) {
+        const k = key('tool', n), p = cur.get(k); if (!p) continue;
+        for (const dir of ['in', 'out'] as const) {
+          const list = edges.filter((e) => (dir === 'in' ? e.b : e.a) === k).sort((x, y) => cy(dir === 'in' ? x.a : x.b) - cy(dir === 'in' ? y.a : y.b));
+          list.forEach((e, i) => portY.set(`${dir}|${e.a}|${e.b}`, p.y + 14 + ((p.h - 28) * (i + 1)) / (list.length + 1)));
+        }
+      }
+      const rel = (e: { a: string; b: string }) => !hover || e.a === hover || e.b === hover;
+      const g = (cls: string) => { const el = document.createElementNS(NS, 'g'); el.setAttribute('class', cls); svg.appendChild(el); return el; };
+      const gw = g('w-lines'), gp = g('w-ports'), gl = g('w-labels');
+      const mk = (parent: Element, tag: string, attrs: Record<string, string | number>) => {
+        const el = document.createElementNS(NS, tag);
+        for (const [a, v] of Object.entries(attrs)) el.setAttribute(a, String(v));
+        parent.appendChild(el); return el;
+      };
+      const ports = new Set<string>();
+      for (const e of edges) {
+        const pa = cur.get(e.a), pb = cur.get(e.b); if (!pa || !pb) continue;
+        const x1 = pa.x + pa.w, x2 = pb.x;
+        const y1 = e.kind === 'out' ? portY.get(`out|${e.a}|${e.b}`)! : pa.y + pa.h / 2;
+        const y2 = e.kind === 'out' ? pb.y + pb.h / 2 : portY.get(`in|${e.a}|${e.b}`)!;
+        const dx = (x2 - x1) * 0.55;
+        const d = `M${x1} ${y1} C${x1 + dx} ${y1} ${x2 - dx} ${y2} ${x2} ${y2}`;
+        const st = rel(e) ? (hover ? ' hl' : '') : ' dim';
+        mk(gw, 'path', { d, class: `w w--${e.kind}${st}` });
+        if (e.kind !== 'off') mk(gw, 'path', { d, class: `w-flow w-flow--${e.kind}${st}` });
+        for (const [x, y] of [[x1, y1], [x2, y2]]) { const id = `${x}|${y}`; if (!ports.has(id)) { ports.add(id); mk(gp, 'circle', { cx: x, cy: y, r: 4, class: `port port--${e.kind}${st}` }); } }
+        if (e.label) {
+          const lg = mk(gl, 'g', { class: `lab${st}` });
+          const r = mk(lg, 'rect', { x: x1 + 9, y: y1 - 8, height: 16, rx: 4 });
+          const t = mk(lg, 'text', { x: x1 + 14, y: y1 + 4 }) as SVGTextElement;
+          t.textContent = e.label;
+          r.setAttribute('width', String(t.getComputedTextLength() + 10));
         }
       }
     }
@@ -187,36 +347,47 @@
     root.addEventListener('click', (e) => {
       const t = e.target as HTMLElement;
       const add = t.closest<HTMLElement>('[data-add]');
-      const rm = t.closest<HTMLElement>('.g-b');
+      const rm = t.closest<HTMLElement>('.g-n');
+      if (t.closest('a')) return;
       if (add && !add.hasAttribute('disabled')) {
         const side = add.dataset.add as Side, name = add.dataset.name!;
-        state[side].push(name); fresh = name; render();
+        state[side].push(name); render(key(side, name));
         root.querySelector<HTMLElement>(`[data-add="${side}"]:not([disabled])`)?.focus({ preventScroll: true });
       } else if (rm) {
         const side = rm.dataset.side as Side, name = rm.dataset.name!;
-        state[side] = state[side].filter((x) => x !== name); render();
+        state[side] = state[side].filter((x) => x !== name); hover = ''; render();
+      } else if (t.closest('[data-level]')) {
+        lv = RULES.levels.find((l) => l.id === t.closest<HTMLElement>('[data-level]')!.dataset.level)!;
+        state = structuredClone(lv.start); won = false; render();
       } else if (t.closest('[data-reset]')) {
-        state = structuredClone(RULES.start); render();
+        state = structuredClone(lv.start); render();
       }
     });
-    // survol d'un outil : met en évidence ses entrées nécessaires
+    // survol : met en évidence les câbles du bloc, et les entrées nécessaires d'un outil
     root.addEventListener('mouseover', (e) => {
-      const el = (e.target as HTMLElement).closest<HTMLElement>('.g-b--tool, [data-add="tool"]');
+      const el = (e.target as HTMLElement).closest<HTMLElement>('.g-n, [data-add="tool"]');
       root.querySelectorAll('.is-need').forEach((x) => x.classList.remove('is-need'));
-      if (!el) return;
+      const h = el?.classList.contains('g-n') ? el.dataset.key! : '';
+      if (h !== hover) { hover = h; draw(); }
+      if (!el || (el.dataset.side && el.dataset.side !== 'tool')) return;
       const need = RULES.tools[el.dataset.name!]?.needs.flatMap(([, s]) => s) ?? [];
-      root.querySelectorAll<HTMLElement>('.g-b--in, [data-add="in"]').forEach((x) => { if (need.includes(x.dataset.name!)) x.classList.add('is-need'); });
+      root.querySelectorAll<HTMLElement>('.g-n--in, [data-add="in"]').forEach((x) => { if (need.includes(x.dataset.name!)) x.classList.add('is-need'); });
     });
+    root.addEventListener('mouseleave', () => { if (hover) { hover = ''; draw(); } });
 
+    const empty = document.createElement('div');
+    empty.className = 'g-empty'; empty.dataset.empty = ''; empty.textContent = 'Ajoutez des outils ici ↓';
+    board.appendChild(empty);
     render();
-    new ResizeObserver(() => draw()).observe(board);
-    document.fonts?.ready.then(draw);
+    let lastW = wrap.clientWidth;
+    new ResizeObserver(() => { if (wrap.clientWidth !== lastW) { lastW = wrap.clientWidth; layout(); for (const [k, p] of target) cur.set(k, { ...p }); animate(); } }).observe(wrap);
+    document.fonts?.ready.then(() => draw());
   }
 </script>
 
 <style is:global>
   .game {
-    --needle: 0deg; --gz: 16px;
+    --needle: 0deg;
     position: relative; background: var(--ink); color: #fff; border-radius: 22px; padding: 1.3rem;
     box-shadow: 0 30px 60px -30px rgb(18 16 26 / .6); font-size: .9rem;
   }
@@ -235,31 +406,74 @@
   .g-msg strong { color: #fff; }
   .g-msg a { color: var(--orange-light); font-weight: 700; }
 
-  .g-stage { margin: .6rem 0 1rem; }
-  .g-board { position: relative; display: grid; grid-template-columns: 1fr 1.15fr 1fr; gap: 2rem; align-items: start; padding: 1rem .9rem; border-radius: 10px; background-color: #1b1733;
-    background-image: linear-gradient(rgb(185 166 255 / .07) 1px, transparent 1px), linear-gradient(90deg, rgb(185 166 255 / .07) 1px, transparent 1px); background-size: 22px 22px; }
-  .g-wires { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
-  .g-wires .w { fill: none; stroke: #4a4366; stroke-width: 2; stroke-dasharray: 3 5; }
-  .g-wires .w.on { stroke: var(--orange); stroke-dasharray: 9 5; animation: g-wire .9s linear infinite; filter: drop-shadow(0 0 3px rgb(255 107 26 / .8)); }
-  .g-wires .w--out { stroke: #b9a6ff; filter: drop-shadow(0 0 3px rgb(185 166 255 / .7)); }
-  @keyframes g-wire { to { stroke-dashoffset: -28; } }
-  .g-col { position: relative; display: flex; flex-direction: column; gap: .5rem; min-height: 9rem; }
-  .g-lbl { font-size: .6rem; color: #8f88aa; letter-spacing: .06em; }
-  .g-empty { font-size: .78rem; color: #8f88aa; border: 1.5px dashed #4a4366; border-radius: 10px; padding: .8rem .6rem; text-align: center; }
+  .g-levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: .35rem; margin-top: .9rem; padding: .3rem; background: #1a1726; border-radius: 12px; }
+  .g-lv { display: flex; flex-direction: column; align-items: flex-start; gap: .1rem; padding: .45rem .6rem; border-radius: 9px; border: 0; background: none; color: #b9b2d6; cursor: pointer; text-align: left; }
+  .g-lv b { font: 600 .84rem/1.1 var(--font-title); color: #fff; }
+  .g-lv span { font: 500 .6rem/1 var(--font-mono); letter-spacing: .04em; }
+  .g-lv:hover { background: #241f35; }
+  .g-lv[aria-pressed='true'] { background: #fff; color: var(--violet); }
+  .g-lv[aria-pressed='true'] b { color: var(--ink); }
+  .g-pitch { margin: .55rem 0 0; font-size: .8rem; color: #b9b2d6; }
+  .g-pitch strong { color: #fff; }
+  .g-pitch a { color: var(--orange-light); font-weight: 700; white-space: nowrap; }
+  .g-goal { color: #fff; }
+  .g-link { font: inherit; font-weight: 700; color: var(--orange-light); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
 
-  .g-b { position: relative; display: block; width: 100%; text-align: left; cursor: pointer; font: 600 .8rem/1.2 var(--font-text); color: #fff;
-    background: #221d38; border: 1px solid #3a3352; border-radius: 8px; padding: .5rem .6rem; transition: transform .2s, opacity .2s, border-color .2s; }
-  .g-b:hover { border-color: var(--orange-light); }
-  .g-b--in.is-need { border-color: var(--orange); box-shadow: 0 0 0 2px rgb(255 107 26 / .35); }
-  .g-b--tool.is-on { background: #fff; color: var(--ink); border-color: #fff; }
-  .g-b--tool.is-off { background: transparent; border-style: dashed; color: #d6d0ec; }
-  .g-miss { display: block; margin-top: .25rem; font-weight: 500; font-size: .7rem; color: var(--orange-light); }
-  .g-b--out { border-color: var(--orange); }
-  .g-bar { display: block; height: 6px; background: #3a3352; border-radius: 99px; margin-top: .35rem; overflow: hidden; }
-  .g-bar i { display: block; height: 100%; background: linear-gradient(90deg, #ff9a5c, #ff6b1a); border-radius: 99px; transition: width .5s ease; }
-  .g-v { font-size: .66rem; color: #d6d0ec; }
-  .g-b.is-new { animation: g-in .4s cubic-bezier(.3, 1.6, .5, 1); }
-  @keyframes g-in { from { opacity: 0; transform: translateY(-12px) scale(.9); } }
+  /* Plateau : schéma de flux, de gauche à droite */
+  .game { min-width: 0; }
+  .g-wrap { contain: inline-size; margin: .7rem -.3rem 1rem; padding: .9rem .9rem .6rem; border-radius: 12px; overflow: hidden; background-color: #1a1726;
+    background-image: radial-gradient(rgb(185 166 255 / .14) 1px, transparent 1.2px); background-size: 18px 18px; }
+  .g-board { position: relative; }
+  .g-lbl { position: absolute; top: 0; font-size: .6rem; color: #8f88aa; letter-spacing: .08em; }
+  .g-wires { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: 1; }
+  .g-wires .w { fill: none; stroke-width: 2.2; transition: opacity .2s; }
+  .g-wires .w--in { stroke: #d9d1c2; }
+  .g-wires .w--out { stroke: #8b67ff; }
+  .g-wires .w--off { stroke: #5a5275; stroke-dasharray: 4 5; }
+  .g-wires .w-flow { fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 1 22; animation: g-flow 1.4s linear infinite; }
+  .g-wires .w-flow--in { stroke: #fff; }
+  .g-wires .w-flow--out { stroke: #d8ccff; }
+  @keyframes g-flow { to { stroke-dashoffset: -23; } }
+  .g-wires .hl.w { stroke-width: 3; }
+  .g-wires .dim { opacity: .12; }
+  .g-wires .port { fill: #1a1726; stroke-width: 2; }
+  .g-wires .port--in { stroke: #d9d1c2; }
+  .g-wires .port--out { stroke: #8b67ff; }
+  .g-wires .port--off { stroke: #5a5275; }
+  .g-wires .lab rect { fill: #0f0d17; stroke: #3a3352; }
+  .g-wires .lab text { font: 600 10px var(--font-mono); fill: #e6deff; }
+  .g-wires .lab { transition: opacity .2s; }
+
+  .g-n { position: absolute; z-index: 2; display: flex; align-items: center; gap: .55rem; text-align: left; cursor: pointer; color: #fff;
+    background: #221e30; border: 2px solid #4a4366; border-radius: 10px; padding: .45rem .55rem; font: 600 .78rem/1.2 var(--font-text);
+    box-shadow: 0 8px 18px -10px rgb(0 0 0 / .8); transition: border-color .2s, box-shadow .2s; }
+  .g-n--in { border-color: #8a8173; }
+  .g-n--tool.is-on { border-color: var(--orange); background: #2a2030; }
+  .g-n--tool.is-off { border-style: dashed; border-color: #6a5f7e; background: #1d1a28; }
+  .g-n--out { border-color: #8b67ff; }
+  .g-n--out.is-full { box-shadow: 0 0 0 3px rgb(139 103 255 / .25), 0 8px 18px -10px rgb(0 0 0 / .8); }
+  .g-n:hover, .g-n:focus-visible { border-color: #fff; outline: none; }
+  .g-n--in.is-need { border-color: var(--orange-light); box-shadow: 0 0 0 3px rgb(255 107 26 / .3); }
+  .g-ico { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: #312b45; }
+  .g-ico svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .g-n--in .g-ico { color: #e9e2d3; }
+  .g-n--tool.is-on .g-ico { background: var(--orange); color: #fff; }
+  .g-n--tool.is-off .g-ico { color: #8f88aa; }
+  .g-n--out .g-ico { background: #6d3bff; color: #fff; }
+  .g-txt { display: flex; flex-direction: column; gap: .18rem; min-width: 0; flex: 1; }
+  .g-name { overflow-wrap: break-word; hyphens: auto; }
+  .g-sub { font: 500 .64rem/1.25 var(--font-mono); color: #a59fbf; }
+  .g-sub b { color: #fff; }
+  .g-ok { color: var(--orange-light); }
+  .g-miss { color: #ffb08a; font-family: var(--font-text); font-size: .66rem; }
+  .g-bar { display: block; height: 5px; background: #3a3352; border-radius: 99px; overflow: hidden; }
+  .g-bar i { display: block; height: 100%; background: linear-gradient(90deg, #8b67ff, #b9a6ff); border-radius: 99px; transition: width .5s ease; }
+  .g-x { position: absolute; top: -9px; right: -9px; width: 18px; height: 18px; border-radius: 50%; background: #fff; color: var(--ink); font: 700 .8rem/18px var(--font-text); text-align: center; opacity: 0; transform: scale(.6); transition: .15s; }
+  .g-n:hover .g-x, .g-n:focus-visible .g-x { opacity: 1; transform: none; }
+  .g-n.is-new { animation: g-in .45s cubic-bezier(.3, 1.6, .5, 1); }
+  @keyframes g-in { from { opacity: 0; transform: scale(.8); } }
+  .g-empty[hidden] { display: none; }
+  .g-empty { position: absolute; z-index: 2; height: 72px; display: grid; place-items: center; font-size: .78rem; color: #8f88aa; border: 1.5px dashed #4a4366; border-radius: 10px; }
 
   .g-trays { display: grid; gap: .55rem; margin-top: .4rem; }
   .g-tray { display: flex; gap: .6rem; align-items: baseline; }
@@ -273,27 +487,12 @@
   .g-help { font-size: .7rem; color: #8f88aa; }
   .g-reset { font: 600 .74rem/1 var(--font-text); color: #d6d0ec; background: none; border: 1px solid #4a4366; border-radius: 8px; padding: .45rem .7rem; cursor: pointer; flex: none; }
   .g-reset:hover { color: #fff; border-color: #fff; }
-
-  /* Relief 3D (grands écrans) : plateau légèrement incliné, blocs en volume */
-  @media (min-width: 1000px) {
-    .g-stage { perspective: 1300px; perspective-origin: 50% 20%; margin-bottom: 2rem; }
-    .g-board { transform: rotateX(22deg) rotateY(-12deg); transform-style: preserve-3d; }
-    .g-board::before { content: ''; position: absolute; left: 0; top: 100%; width: 100%; height: 22px; transform-origin: top; transform: rotateX(-90deg); background: linear-gradient(#141127, #0c0a18); }
-    .g-wires { transform: translateZ(1px); }
-    .g-col { transform-style: preserve-3d; }
-    .g-b { --face: #15121f; transform: translateZ(var(--gz)); transform-style: preserve-3d; }
-    .g-b::before { content: ''; position: absolute; left: -1px; top: 100%; width: calc(100% + 2px); height: var(--gz); transform-origin: top; transform: rotateX(-90deg); background: var(--face); border-radius: 0 0 4px 4px; pointer-events: none; }
-    .g-b--tool.is-on { --face: #a58bff; }
-    .g-b--tool.is-off { --gz: 2px; --face: transparent; }
-    .g-b--out { --face: #8a3208; }
-    .g-b:hover { transform: translateZ(calc(var(--gz) + 6px)); }
-    .g-b.is-new { animation: g-drop .5s cubic-bezier(.3, 1.4, .5, 1); }
-    @keyframes g-drop { from { opacity: 0; transform: translateZ(80px); } to { opacity: 1; transform: translateZ(var(--gz)); } }
-  }
   @media (max-width: 560px) {
-    .g-board { gap: .9rem; padding: .7rem .5rem; }
-    .g-b { font-size: .7rem; padding: .4rem .45rem; }
+    .game { padding: 1rem; }
+    .g-wrap { padding: .6rem .5rem .4rem; }
     .g-tray { flex-direction: column; gap: .3rem; }
     .g-help { display: none; }
   }
 </style>
+
+
