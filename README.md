@@ -29,10 +29,10 @@ npm run preview  # prévisualise dist/ (le formulaire PHP ne fonctionne qu'en li
 
 ## Les gammes
 
-- **Observation** (étape 0) : diagnostic, 600 €, déduits si le client signe une gamme sous 3 mois.
-- **Constructor** (1 entrée) : automatiser une tâche, à partir de 1 200 €.
-- **Assembler** (2 entrées, recommandée) : connecter deux outils, à partir de 3 500 €.
-- **Manufacturer** (3 entrées et plus) : logiciel métier complet, à partir de 7 500 €.
+- **Observateur** (étape 1) : premier audit gratuit en 2 rendez-vous.
+- **Constructeur**  : automatiser une tâche, à partir de 1 200 €.
+- **Assembleur** (recommandé) : connecter deux outils, à partir de 3 500 €.
+- **Façonneur**  : logiciel métier complet, à partir de 7 500 €.
 - **Radar** (option) : visibilité (SEO technique, fiche Google), à partir de 600 €, puis 150 €/mois en option.
 - Inclus partout : 3 mois de maintenance. Ensuite, abonnement de suivi 150 / 300 / 500 €/mois sans engagement.
 

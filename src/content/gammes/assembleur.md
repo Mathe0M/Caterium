@@ -1,7 +1,7 @@
 ---
-name: "Assembler"
-title: "Assembler : vos outils se parlent enfin"
-seoTitle: "Connecter ses logiciels et centraliser ses données (API) | Gamme Assembler"
+name: "Assembleur"
+title: "Assembleur : vos outils se parlent enfin"
+seoTitle: "Connecter ses logiciels et centraliser ses données (API) | Gamme Assembleur"
 description: "Je connecte vos logiciels entre eux et je centralise vos données : fini les doubles saisies et les chiffres qui ne collent pas. À partir de 3 500 €, maintenance 3 mois incluse."
 keyword: "connecter logiciels entreprise API"
 order: 2
@@ -13,7 +13,7 @@ tagline: "Deux outils qui travaillent enfin ensemble."
 short: "Deux outils qui se parlent enfin, des données centralisées."
 price: "À partir de 3 500 €"
 duration: "3 à 6 semaines"
-example: "Les ventes sont dans le CRM, la facturation dans un autre logiciel, et quelqu'un recopie l'un dans l'autre. L'Assembler les relie : une vente signée crée la facture, et la direction voit tout dans un seul tableau de bord."
+example: "Les ventes sont dans le CRM, la facturation dans un autre logiciel, et quelqu'un recopie l'un dans l'autre. L'Assembleur les relie : une vente signée crée la facture, et la direction voit tout dans un seul tableau de bord."
 forWho:
   - "Vos équipes ressaisissent les mêmes informations dans plusieurs logiciels."
   - "Vos chiffres ne sont jamais les mêmes selon l'outil que vous ouvrez."
@@ -37,14 +37,14 @@ faq:
   - q: "Pourquoi est-ce la gamme recommandée ?"
     a: "C'est le cas le plus fréquent : les outils existent déjà, mais ils ne se parlent pas. Relier deux sources apporte souvent le plus gros gain pour un budget maîtrisé."
   - q: "Et si j'ai plus de deux outils à relier ?"
-    a: "On commence par les deux qui comptent le plus. Si le reste suit, on passe en Manufacturer."
+    a: "On commence par les deux qui comptent le plus. Si le reste suit, on passe en Façonneur."
 ---
 
 ## Le vrai problème, c'est rarement l'outil
 
 Vos logiciels font probablement bien leur travail, chacun dans son coin. Le temps se perd **entre eux** : dans les copier-coller, les exports du lundi et les « tu peux me renvoyer le fichier ? ».
 
-## Ce que change un Assembler
+## Ce que change un Assembleur
 
 Une information est saisie une seule fois, au bon endroit, puis elle circule toute seule. Les chiffres concordent, la direction pilote sur des données fiables, et vos équipes retrouvent du temps pour leur vrai métier.
 

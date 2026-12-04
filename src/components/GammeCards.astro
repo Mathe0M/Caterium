@@ -10,7 +10,7 @@ const variant = (i: number) => ['', 'gcard--violet', 'gcard--orange'][i] ?? '';
       <div class="gcard__in">
         <div class="top">
           <span class="mono k">{g.data.entries === 4 ? '3 outils et +' : g.data.entries === 1 ? '1 outil' : `${g.data.entries} outils reliés`}</span>
-          {g.data.recommended && <span class="reco">Recommandée</span>}
+          {g.data.recommended && <span class="reco">Recommandé</span>}
         </div>
         <span class="ports" aria-hidden="true">{Array.from({ length: g.data.entries ?? 1 }).map(() => <i></i>)}</span>
         <h3>{g.data.name}</h3>

@@ -48,7 +48,7 @@ import Cta from '../components/Cta.astro';
         <p class="sub">soit <strong data-res="days">0</strong> jours de travail, ou <strong data-res="fte">0</strong> poste(s) à temps plein.</p>
         <div class="reco">
           <p class="mono k">LA GAMME ADAPTÉE</p>
-          <p class="g"><a data-res="link" href="/gammes/assembler/"><span data-res="gamme">Assembler</span> →</a></p>
+          <p class="g"><a data-res="link" href="/gammes/assembleur/"><span data-res="gamme">Assembleur</span> →</a></p>
           <p class="sub" data-res="payback"></p>
         </div>
       </div>
@@ -65,10 +65,10 @@ import Cta from '../components/Cta.astro';
     root.dataset.ready = '1';
     const $ = <T extends Element>(s: string) => root.querySelector<T>(s)!;
     const fmt = (n: number) => Math.round(n).toLocaleString('fr-FR');
-    const gammes: Record<string, { name: string; price: number }> = {
-      '1': { name: 'Constructor', price: 1200 },
-      '2': { name: 'Assembler', price: 3500 },
-      '3': { name: 'Manufacturer', price: 7500 },
+    const gammes: Record<string, { name: string; slug: string; price: number }> = {
+      '1': { name: 'Constructeur', slug: 'constructeur', price: 1200 },
+      '2': { name: 'Assembleur', slug: 'assembleur', price: 3500 },
+      '3': { name: 'Façonneur', slug: 'faconneur', price: 7500 },
     };
     function update() {
       const people = +$<HTMLInputElement>('#c-people').value;
@@ -86,14 +86,14 @@ import Cta from '../components/Cta.astro';
       $('[data-res="fte"]').textContent = (hours / 1607).toLocaleString('fr-FR', { maximumFractionDigits: 1 });
       const g = gammes[tools];
       $('[data-res="gamme"]').textContent = g.name;
-      $<HTMLAnchorElement>('[data-res="link"]').href = `/gammes/${g.name.toLowerCase()}/`;
+      $<HTMLAnchorElement>('[data-res="link"]').href = `/gammes/${g.slug}/`;
       const monthly = (eur * 0.6) / 12;
       const months = monthly > 0 ? g.price / monthly : Infinity;
       $('[data-res="payback"]').textContent = months < 1
         ? `À partir de ${fmt(g.price)} €, remboursé en moins d'un mois.`
         : months < 36
           ? `À partir de ${fmt(g.price)} €, remboursé en ${fmt(Math.ceil(months))} mois environ.`
-          : `À partir de ${fmt(g.price)} €. Avec si peu de temps perdu, un Constructor ciblé suffit peut-être.`;
+          : `À partir de ${fmt(g.price)} €. Avec si peu de temps perdu, un Constructeur ciblé suffit peut-être.`;
     }
     root.addEventListener('input', update);
     update();

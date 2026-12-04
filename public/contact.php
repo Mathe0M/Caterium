@@ -55,10 +55,10 @@ $message    = field('message', 5000);
 
 $sujets = [
     '' => 'Non précisé',
-    'observation' => 'Observation (diagnostic)',
-    'constructor' => 'Constructor (automatisation)',
-    'assembler' => 'Assembler (connexion d\'outils)',
-    'manufacturer' => 'Manufacturer (logiciel métier)',
+    'observateur' => 'Observateur (audit gratuit)',
+    'constructeur' => 'Constructeur (automatisation)',
+    'assembleur' => 'Assembleur (connexion d\'outils)',
+    'faconneur' => 'Façonneur (logiciel métier)',
     'radar' => 'Radar (visibilité)',
     'suivi' => 'Suivi et maintenance',
 ];

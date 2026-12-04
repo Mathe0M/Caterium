@@ -7,7 +7,7 @@ import Icon from '../../components/Icon.astro';
 import Cta from '../../components/Cta.astro';
 const all = (await getCollection('gammes')).sort((a, b) => a.data.order - b.data.order);
 const outils = all.filter((g) => g.data.kind === 'outil');
-const obs = all.find((g) => g.id === 'observation')!;
+const obs = all.find((g) => g.id === 'observateur')!;
 const radar = all.find((g) => g.id === 'radar')!;
 const rows = [
   { label: 'Ce que ça fait', vals: ['Automatise une tâche', 'Relie deux outils', 'Un logiciel métier complet'] },
@@ -21,33 +21,52 @@ const rows = [
 ---
 <Base
   title="Gammes : automatisation, connexion d'outils et logiciel métier sur mesure"
-  description="Trois gammes selon le nombre d'outils à relier : Constructor (automatisation), Assembler (connexion d'outils), Manufacturer (logiciel métier sur mesure). Plus le diagnostic Observation et l'option visibilité Radar."
+  description="Trois gammes selon le nombre d'outils à relier : Constructeur (automatisation), Assembleur (connexion d'outils), Façonneur (logiciel métier sur mesure). Étape 1 : l'Observateur, un premier audit gratuit en 2 rendez-vous. En option : Radar, la visibilité."
 >
   <PageHero
     eyebrow="Gammes"
     title="Une gamme <span class='c-violet'>pour chaque</span> <span class='c-orange'>besoin.</span>"
-    lead="Chaque gamme correspond au nombre d'outils que l'on fait travailler ensemble. Vous commencez où vous voulez, et vous montez de gamme quand votre entreprise en a besoin."
+    lead="On commence toujours par un premier audit gratuit. Ensuite, chaque gamme correspond au nombre d'outils que l'on fait travailler ensemble, et vous montez de gamme quand votre entreprise en a besoin."
     crumbs={[{ href: '/gammes/', label: 'Gammes' }]}
   />
 
   <section class="section">
     <div class="wrap">
-      <a class="obs card card--link" href="/gammes/observation/">
-        <span class="pill pill--dark">POUR COMMENCER · OBSERVATION</span>
+      <a class="obs card--link" href="/gammes/observateur/">
+        <div class="obs__num mono">ÉTAPE 1</div>
         <div class="obs__txt">
-          <h2 class="h3">Pas sûr de la bonne gamme ? On commence par un diagnostic.</h2>
-          <p>{obs.data.short} <strong>{obs.data.price}.</strong></p>
+          <p class="obs__k mono">OBSERVATEUR · GRATUIT · 2 RENDEZ-VOUS</p>
+          <h2>Un premier audit, offert.</h2>
+          <p>{obs.data.short}</p>
+          <ol class="obs__steps">
+            {obs.data.steps.filter((x) => x.title.startsWith('Rendez-vous')).map((x) => <li><strong>{x.title}</strong> {x.text}</li>)}
+          </ol>
         </div>
-        <span class="more">Le diagnostic →</span>
+        <span class="btn btn--primary">Réserver mon audit gratuit →</span>
       </a>
     </div>
   </section>
 
   <section class="section section--deep">
     <div class="wrap">
-      <p class="eyebrow">Les trois gammes</p>
-      <h2>Constructor, Assembler, Manufacturer</h2>
+      <p class="eyebrow">Étape 2 · Les trois gammes</p>
+      <h2>Constructeur, Assembleur, Façonneur</h2>
+      <p class="lead">Une fois l'audit fait, on choisit ensemble la gamme qui correspond à votre besoin.</p>
       <div style="margin-top:2rem"><GammeCards /></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <a class="radar card card--link" href="/gammes/radar/">
+        <span class="ico ico--orange"><Icon name="pin" /></span>
+        <div>
+          <span class="pill">ENSUITE · OPTION VISIBILITÉ</span>
+          <h2 class="h3">Radar : être trouvé par vos clients</h2>
+          <p>{radar.data.short} {radar.data.price}. S'ajoute à n'importe quelle gamme, ou se prend seul.</p>
+        </div>
+        <span class="more">Voir Radar →</span>
+      </a>
     </div>
   </section>
 
@@ -59,7 +78,7 @@ const rows = [
         <table class="cmp">
           <thead>
             <tr><th scope="col"><span class="sr-only">Critère</span></th>
-              {outils.map((g) => <th scope="col" class={g.data.recommended ? 'reco' : ''}><a href={`/gammes/${g.id}/`}>{g.data.name}</a>{g.data.recommended && <span class="mono tag">recommandée</span>}</th>)}
+              {outils.map((g) => <th scope="col" class={g.data.recommended ? 'reco' : ''}><a href={`/gammes/${g.id}/`}>{g.data.name}</a>{g.data.recommended && <span class="mono tag">recommandé</span>}</th>)}
             </tr>
           </thead>
           <tbody>
@@ -99,19 +118,7 @@ const rows = [
     </div>
   </section>
 
-  <section class="section">
-    <div class="wrap">
-      <a class="radar card card--link" href="/gammes/radar/">
-        <span class="ico ico--orange"><Icon name="pin" /></span>
-        <div>
-          <span class="pill">OPTION · VISIBILITÉ</span>
-          <h2 class="h3">Radar : être trouvé par vos clients</h2>
-          <p>{radar.data.short} {radar.data.price}. S'ajoute à n'importe quelle gamme, ou se prend seul.</p>
-        </div>
-        <span class="more">Voir Radar →</span>
-      </a>
-    </div>
-  </section>
+
 
   <Cta />
 </Base>
@@ -119,10 +126,19 @@ const rows = [
 <style>
   .h3 { font-size: 1.5rem; }
   .h2s { font-size: 1.8rem; }
-  .obs { flex-direction: row; align-items: center; gap: 1.5rem; flex-wrap: wrap; border-style: dashed; }
-  .obs__txt { flex: 1 1 420px; }
-  .obs__txt p { margin: 0; color: var(--ink-soft); }
-  .obs .more { padding: 0; margin: 0; }
+  .obs {
+    display: grid; grid-template-columns: auto 1fr auto; gap: 2rem; align-items: center; text-decoration: none; color: #fff;
+    background: var(--violet); border-radius: 24px; padding: clamp(1.6rem, 4vw, 2.6rem);
+    box-shadow: 0 0 0 1px var(--violet), 0 0 60px rgb(109 59 255 / .4); transition: transform .15s;
+  }
+  .obs:hover { transform: translateY(-3px); color: #fff; }
+  .obs__num { font-size: 1rem; background: #fff; color: var(--violet-text); padding: .5rem .8rem; border-radius: 10px; align-self: start; }
+  .obs__k { font-size: .78rem; color: #e4dcff; margin: 0 0 .4rem; }
+  .obs h2 { font-size: clamp(1.8rem, 3.4vw, 2.6rem); margin-bottom: .4rem; }
+  .obs__txt > p { margin: 0 0 .8rem; color: #efeaff; max-width: 60ch; }
+  .obs__steps { margin: 0; padding-left: 1.2rem; color: #efeaff; display: grid; gap: .35rem; font-size: .97rem; }
+  .obs .btn { white-space: nowrap; }
+  @media (max-width: 900px) { .obs { grid-template-columns: 1fr; gap: 1.2rem; } .obs .btn { justify-self: start; } }
   .table-scroll { overflow-x: auto; margin-top: 2rem; border: 2px solid var(--ink); border-radius: var(--radius-lg); background: var(--surface); }
   .cmp { width: 100%; border-collapse: collapse; min-width: 640px; }
   .cmp th, .cmp td { padding: 1rem 1.1rem; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }

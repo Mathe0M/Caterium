@@ -4,7 +4,7 @@ import { glob } from 'astro/loaders';
 const gammes = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/gammes' }),
   schema: z.object({
-    name: z.string(),           // nom de la gamme (Constructor…)
+    name: z.string(),           // nom de la gamme (Constructeur…)
     title: z.string(),          // titre affiché (H1)
     seoTitle: z.string(),       // balise <title>
     description: z.string(),    // meta description

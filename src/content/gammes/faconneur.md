@@ -1,7 +1,7 @@
 ---
-name: "Manufacturer"
-title: "Manufacturer : votre logiciel métier sur mesure"
-seoTitle: "Logiciel métier sur mesure pour entreprise en croissance | Gamme Manufacturer"
+name: "Façonneur"
+title: "Façonneur : votre logiciel métier sur mesure"
+seoTitle: "Logiciel métier sur mesure pour entreprise en croissance | Gamme Façonneur"
 description: "Création d'un logiciel métier sur mesure, relié à vos outils existants, développé par étapes. À partir de 7 500 €, maintenance 3 mois incluse. Agen, Toulouse, France."
 keyword: "logiciel métier sur mesure"
 order: 3
@@ -12,7 +12,7 @@ tagline: "Un outil complet, pensé pour votre façon de travailler."
 short: "Votre logiciel métier complet, relié à tout le reste."
 price: "À partir de 7 500 €"
 duration: "2 à 6 mois, par étapes"
-example: "Une entreprise suit sa production, ses stocks, ses commandes et ses équipes dans quatre outils différents. Le Manufacturer les remplace ou les relie dans une seule application, pensée pour sa façon de travailler."
+example: "Une entreprise suit sa production, ses stocks, ses commandes et ses équipes dans quatre outils différents. Le Façonneur les remplace ou les relie dans une seule application, pensée pour sa façon de travailler."
 forWho:
   - "Aucun logiciel du marché ne colle à votre métier, ou ils coûtent trop cher pour l'usage réel."
   - "Vos données sont éparpillées entre plusieurs logiciels, tableurs et e-mails."
@@ -45,7 +45,7 @@ faq:
 
 Un logiciel du marché vous oblige à adapter votre métier à l'outil, et son prix grimpe avec le nombre d'utilisateurs. Un outil généré en vitesse avec une IA impressionne en démo, puis bloque dès qu'il faut le brancher à vos vrais logiciels, gérer les accès ou protéger vos données.
 
-Le Manufacturer, c'est **un vrai logiciel, pensé pour votre façon de travailler, sécurisé et maintenu**, avec un seul interlocuteur du premier rendez-vous à la maintenance. J'utilise l'IA pour aller vite, et mon expérience pour qu'elle aille dans la bonne direction.
+Le Façonneur, c'est **un vrai logiciel, pensé pour votre façon de travailler, sécurisé et maintenu**, avec un seul interlocuteur du premier rendez-vous à la maintenance. J'utilise l'IA pour aller vite, et mon expérience pour qu'elle aille dans la bonne direction.
 
 ## Une méthode qui limite les risques
 
